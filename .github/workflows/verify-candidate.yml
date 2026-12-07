@@ -1,0 +1,77 @@
+name: Verify decompiler candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Exact 40-character commit in evm-abstract-lab/lean-evm-decompiler
+        required: true
+        type: string
+
+# The candidate build receives no cross-repository write token or secrets.
+# Publishing a required status to the implementation repository needs a
+# separately configured trusted publisher; this workflow does not claim that.
+permissions:
+  contents: read
+
+jobs:
+  full-trace-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Require an immutable candidate revision
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          assert re.fullmatch(r"[0-9a-f]{40}", os.environ["CANDIDATE_SHA"]), "Use a full commit SHA"
+          PY
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: trusted-base
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: evm-abstract-lab/lean-evm-decompiler
+          ref: ${{ inputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: trusted-base
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
+      - name: Check rejection policy
+        run: python3 -m unittest discover -s trusted-base/scripts -p 'test_*.py' -v
+      - name: Verify the fixed full-trace contract
+        env:
+          BASE_SHA: ${{ github.sha }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        run: |
+          python3 trusted-base/scripts/verify_candidate.py \
+            --base trusted-base --base-revision "$BASE_SHA" \
+            --candidate candidate --candidate-revision "$CANDIDATE_SHA" \
+            --workdir verification-work
+      - name: Check rejection of weakened proofs
+        run: python3 trusted-base/scripts/check_proof_rejections.py --workspace verification-work
+      - name: Record the exact acceptance target
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          report = Path("verification-work/result.json").read_text()
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as output:
+              output.write("## Full-trace contract accepted\n\n```json\n" + report + "```\n")
+          PY
+      - name: Show failure diagnostics
+        if: failure()
+        run: |
+          if test -f verification-work/verification.log; then
+            tail -100 verification-work/verification.log
+          fi
