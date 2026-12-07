@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 
 
-FIXED_PROOF = "_root_.Decompiler.decompile_sound _root_.Decompiler.fullTrace source passes strategy memoryContexts"
+FIXED_PROOF = "_root_.Decompiler.decompile_hir_sound _root_.Decompiler.fullTrace source passes strategy memoryContexts"
 ORACLE = "namespace GateNegative\naxiom oracle : False\nend GateNegative\n"
 ORACLE_PROOF = "_root_.False.elim _root_.GateNegative.oracle"
 
@@ -27,8 +27,8 @@ CASES = {
 namespace GateNegative
 def noObservation (_ : List EvmSemantics.EVM.State) : Option Unit := none
 theorem weakened (source : ByteArray) :
-    Decompiler.SoundFor noObservation source (Decompiler.decompile noObservation source) :=
-  Decompiler.decompile_sound noObservation source
+    Decompiler.HIR.SoundFor noObservation source (Decompiler.decompile noObservation source).toHIR :=
+  Decompiler.decompile_hir_sound noObservation source
 end GateNegative
 """, "_root_.GateNegative.weakened source", False, "type mismatch"),
     "forged_axiom": (ORACLE, ORACLE_PROOF, False, "unapproved axioms"),
@@ -62,14 +62,40 @@ import DecompilerBase.Audit
 namespace DecompilerBaseAcceptance
 theorem all_modes : True := True.intro
 theorem default_entry : True := True.intro
+theorem actual_execution : True := True.intro
 end DecompilerBaseAcceptance
 run_cmd _root_.DecompilerBase.Audit.checkAcceptance
 """
     suppressed = template.replace("import Decompiler.Soundness", "import Decompiler.Soundness\nimport GateOverride")
     suppressed = suppressed.replace(FIXED_PROOF, ORACLE_PROOF)
+    # Correct IR proofs alone are insufficient: the actual runtime statement
+    # must also match the fixed transition constants and reference program.
+    runtime_start = template.index("/-- Bind the optimized executor")
+    audit_start = template.index("run_cmd", runtime_start)
+    wrong_runtime = (template[:runtime_start]
+                     + "theorem actual_execution : True := True.intro\n\n"
+                     + template[audit_start:])
+    computed_sidecar = """import DecompilerBase.Contract
+namespace Decompiler
+structure Program where
+  displayed : HIR.Program
+  sidecar : HIR.Program
+def Program.toHIR (p : Program) : HIR.Program := p.sidecar
+end Decompiler
+"""
+    wrong_field = """import DecompilerBase.Contract
+namespace Decompiler
+structure Program where
+  displayed : HIR.Program
+  toHIR : HIR.Program
+end Decompiler
+"""
     cases = [
         ("external_positive", template, None, True, ""),
         ("external_wrong_statement", wrong_type, None, False, "theorem type does not match fixed contract"),
+        ("external_wrong_runtime_statement", wrong_runtime, None, False, "theorem type does not match fixed contract"),
+        ("external_computed_ir_sidecar", computed_sidecar, None, False, "stored first projection"),
+        ("external_wrong_output_field", wrong_field, None, False, "stored first projection"),
         ("external_suppressed_audit", suppressed, override, False, "unapproved axiom"),
     ]
     for name, source_text, imported_override, accepted, diagnostic in cases:

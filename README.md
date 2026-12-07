@@ -1,127 +1,139 @@
 # Lean EVM Decompiler Base
 
-The versioned semantic contract for
+The independently versioned correctness contract for
 [`lean-evm-decompiler`](https://github.com/evm-abstract-lab/lean-evm-decompiler).
-Decompiler implementations depend on an exact commit of this package and prove
-that their public entry point satisfies `DecompilerBase.Correct`.
+The language itself is maintained in
+[`lean-evm-ir`](https://github.com/evm-abstract-lab/lean-evm-ir). The reference EVM
+model is pinned to the organization fork
+[`evm-semantics`](https://github.com/evm-abstract-lab/evm-semantics), retaining
+upstream commit `2f8714d6ba960a3de67720019b54513f5bc1a2e3` from
+[`powdr-labs/evm-semantics`](https://github.com/powdr-labs/evm-semantics).
 
-Review entry points: [fixed contract](DecompilerBase/Contract.lean),
-[semantic obligations](DecompilerBase/Semantics.lean),
-[observations](DecompilerBase/Observation.lean),
-[invocation states](DecompilerBase/Invocation.lean), and
-[independent acceptance](Verification.md).
+This package defines what a correct decompiler must establish. It does not
+contain the decompiler's abstract interpreter, memory plans, worklists, reports,
+or optimized memory executor. No additional Core IR language is introduced.
 
-## What the contract requires
+## Four repositories
 
-`DecompilerBase.Correct compile` fixes the observation function to
-`Decompiler.fullTrace` and requires, for **every** input `ByteArray`:
+| Repository | Responsibility |
+| --- | --- |
+| `evm-semantics` | Pinned external EVM reference model. |
+| `lean-evm-ir` | Existing structured IR syntax, source admission, and reference execution. |
+| `lean-evm-decompiler-base` | Source-to-IR correctness, fixed observations, and independent acceptance. |
+| `lean-evm-decompiler` | Recovery, analysis, optimization, optimized execution, and proofs. |
+
+The IR library may reuse EVM types. The base depends on the IR and EVM model.
+Neither the IR nor base imports the concrete decompiler implementation.
+Ordinary improvements to analysis precision change the implementation and its
+proofs. Changing the language's meaning or the correctness requirement is an
+explicit, separately reviewed semantic version change.
+
+## Fixed contract
+
+[Contract.lean](DecompilerBase/Contract.lean) defines:
 
 ```lean
-Decompiler.SoundFor Decompiler.fullTrace source (compile source)
+def Correct (compile : ByteArray → Decompiler.HIR.Program) : Prop :=
+  ∀ source, Decompiler.HIR.SoundFor Decompiler.fullTrace source (compile source)
 ```
 
-The extracted `SoundFor` has the same three fields as the source version:
+[Semantics.lean](DecompilerBase/Semantics.lean) retains all three original
+`SoundFor` obligations:
 
-1. **Admission and source identity:** `prepare` accepts the produced `Program`,
+1. **Admission and source identity:** the fixed HIR `prepare` accepts the output,
    whose runtime bytes are exactly the input bytes.
-2. **Behavior:** for every `Invocation` and observation, source behavior and the
-   actual IR interpreter's behavior are equivalent in both directions. With
-   `fullTrace`, this covers all finite state traces, including finite prefixes.
-3. **Control flow:** every reachable step satisfying the original running-state
-   and call-depth conditions has its actual successor in the active IR body's
-   successor set. The precise scope remains the one in `Semantics.lean`.
+2. **Behavior:** every modeled `Invocation` has exactly the same finite complete
+   EVM-state traces in both directions, including finite prefixes.
+3. **Control flow:** every reachable normal in-frame transition satisfying the
+   original running-state and call-depth conditions has its successor in the
+   active IR body's successor set.
 
-The reference execution is the existing Osaka model and its project adapter,
-including invocation initialization and final-PUSH handling. These definitions
-are part of this package. This extraction does not extend the contract to other
-EVM forks or alter which invocation states it quantifies over.
+There is no bytecode-validity premise, implementation-selected observer, or
+additional precondition on the public default entry. The Osaka reference
+adapter, invocation scope, and final-PUSH handling are preserved.
 
-`DecompilerBase/Pass.lean` contains the existing `Decompiler.Pass` interface and
-`Decompiler.Pass.fold_sound` composition theorem. Implementations may provide new
-passes while proving that each pass preserves this fixed contract.
+`Decompiler.HIR.Pass` is the reference-language pass interface. An implementation
+may use its own enriched output and optimizer representation, but the actual
+returned `.toHIR` field must establish this fixed contract. Its original
+optimized `Decompiler.Pass` remains in the implementation package.
 
-## Extraction and compatibility
+## Actual optimized execution is checked too
 
-The baseline is upstream commit
-[`7a1d9233a129e3e1e245044999bb71656a123145`](https://github.com/evm-abstract-lab/lean-evm-decompiler/tree/7a1d9233a129e3e1e245044999bb71656a123145).
+The implementation can extend the fixed HIR program with analysis reports and
+optimized memory data. Those fields do not redefine the language semantics.
 
-This package contains the complete **47-module local import closure of
-`Decompiler.Semantics`**. For these modules, only imports beginning with
-`import Decompiler.` are rewritten to `import DecompilerBase.`; the remaining
-source bytes are unchanged. The `Pass` interface and composition proof are also
-moved verbatim. `provenance.json` records the original commit, paths, SHA-256
-hashes, and moved declarations.
+[Execution.lean](DecompilerBase/Execution.lean) fixes finite execution traces
+from a supplied transition function, halt test, and full-state observation.
+[The acceptance template](verification/Acceptance.lean) explicitly binds them to
+the actual implementation's `Activation.step`, `Activation.done`,
+`Activation.observe`, and the machine started from its actual decompilation.
+The auditor also checks the raw declaration of `Program.toHIR`: it must be the
+stored first HIR field, not a computed alternate program or a sidecar field.
 
-Run `python3 scripts/check_extraction.py` to verify the import-normalized source
-hashes and dependency closure without network access. Add `--upstream PATH` to
-also compare against a local checkout of the exact source commit.
+The three required targets are:
 
-Module paths use `DecompilerBase.*`, while existing declarations keep their
-`Decompiler.*` namespaces. This lets the implementation retain import-only
-compatibility modules at its former paths, without defining a second copy of
-the semantic objects. Compiler-generated private declaration names naturally
-reflect their new module paths.
+- `all_modes`: actual output HIR correctness for every bytecode, verified
+  implementation pass sequence, recovery strategy, and memory-context budget;
+- `default_entry`: unconditional correctness of the concrete default entry;
+- `actual_execution`: the actual `prepare` succeeds with that same machine,
+  its runtime bytes equal the source, and its initial observation and every
+  finite execution trace equal the fixed HIR reference execution.
 
-This is a conservative file-level extraction, **not a claim that every included
-line belongs to a minimal trusted computing base**. Some existing modules mix
-semantic or certificate definitions with reusable analysis code:
+The last target does not trust an editable implementation-side `Allows`
+definition and cannot become vacuous by rejecting every program.
 
-| Included module | Reason it is retained intact in this version |
-| --- | --- |
-| `Word` | Concrete EVM word operations used by jump quotation share a file with abstract word-domain operations. |
-| `Memory.ValueFlow` | `Certified`, its validator, `Plan`, and report types share a file with a worklist analysis and plan construction. |
-| `Memory.ValueSpan`, `Memory.ValueSummary` | The imported certificate and span machinery currently shares dependencies with analysis summaries. |
+## Reviewed migration
 
-Keeping these files intact avoids changing the meaning of the contract during
-extraction. New implementations can use different analyses and produce the same
-IR and certified `Plan` types; they need not use the bundled plan generator.
-Separating the bundled generators from certificate definitions is a future,
-separately reviewed base change.
+The previous base extracted the whole 48-module semantic dependency closure.
+That also froze analysis and optimized execution details. This version separates
+those responsibilities while preserving the source-to-output guarantee.
 
-Recovery, graph analysis, `Memory.Analysis`, structure recovery, concrete
-optimization pipelines, the actual `decompile` function and its soundness proof,
-rendering, CLI/web applications, and implementation regression suites remain in
-the implementation repository. This package does not depend on that repository.
-
-## Pinned dependencies and build
-
-The extraction retains these versions:
-
-| Dependency | Version |
-| --- | --- |
-| Lean toolchain | `leanprover/lean4:v4.33.0` |
-| `powdr-labs/evm-semantics` | `2f8714d6ba960a3de67720019b54513f5bc1a2e3` |
-| Transitive `batteries` dependency | `4488d40d070b9700d4d5a6aa342f0d40c31b2a2d` |
-
-With `elan` installed, build using the committed toolchain and manifest:
+See [FourRepositoryBoundary.md](FourRepositoryBoundary.md) for the changed type
+boundary, the explicit old/new contract equivalence proof, and ownership.
+The original extraction record is archived under `migration/`.
+`provenance.json` records protected base files and exact semantic compatibility
+shims. The IR package separately records the provenance of its language modules.
 
 ```sh
-lake build
+python3 scripts/check_extraction.py
+python3 -m unittest discover -s scripts -p 'test_*.py' -v
+lake build DecompilerBase decompiler-proof-audit
+lake env leanchecker --fresh DecompilerBase
 ```
 
-An implementation should depend on a full approved Git commit of this package,
-not a moving branch. The trusted acceptance process must independently choose
-that commit and the permitted dependency versions.
+The source checker verifies ownership, protected source hashes, and that source
+observations and the Osaka adapter remain unchanged apart from imports. It is
+not a substitute for the Lean migration proof or independent acceptance.
 
-## Trust and review boundary
+## Pins and independent verification
 
-An implementation's correctness proof remains in the implementation repository.
-The acceptance target comes from this package and refers to the implementation's
-actual public function. The contract itself does not trust the implementation's
-description of what its theorem proves.
+The toolchain remains `leanprover/lean4:v4.33.0`; the external EVM commit remains
+`2f8714d6ba960a3de67720019b54513f5bc1a2e3`; batteries remains
+`4488d40d070b9700d4d5a6aa342f0d40c31b2a2d`. The approved exact HIR revision and the
+complete dependency closure are recorded in the committed Lake manifest.
 
-Repository separation does not itself enforce read-only access. Base changes,
-toolchain updates, axiom policy changes, and changes to the trusted acceptance
-process require separate review. A candidate must not be able to replace these
-inputs or publish its own authoritative acceptance result.
+Run the verifier from an independently selected base commit. It reconstructs
+fresh sources, checks all dependency pins and semantic module ownership, builds
+a trusted auditor before candidate imports, replays the kernel, and checks the
+exact three statements and their transitive axioms. See
+[Verification.md](Verification.md) for commands and rejection tests.
 
-The formal statement is about the Lean definitions and the executable `Program`
-they produce. A release also needs to bind the tested source and public entry
-point to the delivered artifact. Unverified runtime substitutions, external code,
-and printing or serialization paths are not made correct merely by importing
-this package. The Lean implementation, accepted foundational axioms, reference
-EVM model, and the controlled checking/build environment remain explicit trust
-assumptions.
+The approved unit is the combination of **EVM model + HIR semantics + base
+contract**, with its toolchain and dependencies. Keeping the contract's text
+unchanged is insufficient if a referenced interpreter changes. Candidate CI
+cannot decide which combination is approved.
 
-The upstream baseline contains no repository license file. This extraction adds
-no new license grant; provenance is recorded above and in `provenance.json`.
+## Scope
+
+The proof covers logical Lean definitions, the fixed HIR field of the actual
+output, and the named optimized executor's full-state traces. It does not by
+itself prove native compilation, CLI parsing, printing, serialization, or a
+released binary correct. Those artifact bindings are separate obligations.
+
+Repository separation is not access control or hostile-process isolation.
+Maintainers must independently control semantic upgrades and authoritative
+acceptance. Lean's kernel and toolchain, the approved foundational axioms,
+reference EVM model, and trusted verification environment remain assumptions.
+
+The upstream decompiler baseline had no repository license file. This migration
+adds no new license grant; source provenance remains recorded.

@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "upstream_repository": "https://github.com/evm-abstract-lab/lean-evm-decompiler",
+  "upstream_commit": "80c9adde9302d768e3d2cb47caa1c344a5362c1b",
+  "extraction_root": "Decompiler.Semantics",
+  "module_prefix_from": "Decompiler",
+  "module_prefix_to": "DecompilerBase",
+  "declaration_namespace": "Decompiler",
+  "transformation": "Only import lines beginning with import Decompiler. are rewritten to import DecompilerBase.; all other bytes in the listed modules are preserved.",
+  "module_count": 48,
+  "files": [
+    {
+      "original": "Decompiler/Bytecode.lean",
+      "extracted": "DecompilerBase/Bytecode.lean",
+      "original_sha256": "7cfe8c54f29bdde0ee72f6340c5d2311a22f2f0249cc4d077358501415e077a1",
+      "extracted_sha256": "7cfe8c54f29bdde0ee72f6340c5d2311a22f2f0249cc4d077358501415e077a1"
+    },
+    {
+      "original": "Decompiler/DSL.lean",
+      "extracted": "DecompilerBase/DSL.lean",
+      "original_sha256": "960da194e8dc5d8ee90a07ed502685432c749fcd6079b48a9fe77ecdf11e2e42",
+      "extracted_sha256": "d0a4e77b26e5cc7878c21dfc4296e7fb6158826b6eba8f27200917bf7f890272"
+    },
+    {
+      "original": "Decompiler/Dispatch.lean",
+      "extracted": "DecompilerBase/Dispatch.lean",
+      "original_sha256": "798810f69a2a5f0a3c470d47e4c39ee63eceaacee45b69bf7e02e378e52b2a38",
+      "extracted_sha256": "798810f69a2a5f0a3c470d47e4c39ee63eceaacee45b69bf7e02e378e52b2a38"
+    },
+    {
+      "original": "Decompiler/Failure.lean",
+      "extracted": "DecompilerBase/Failure.lean",
+      "original_sha256": "8cdf4db61774812f555a457affea411111f5e19494cdb5626b5ae446d63534fa",
+      "extracted_sha256": "419e913b9f39170c5196f40c04c6968be3e69f35c95dd4238f5bbb30ca61e95e"
+    },
+    {
+      "original": "Decompiler/Halt.lean",
+      "extracted": "DecompilerBase/Halt.lean",
+      "original_sha256": "f7d315bc523ddbc513d29c3880943b857754f53c0207ab48cab6a70b9617c2ee",
+      "extracted_sha256": "da99e336e2b929c87bb6650515f1e3bcc845d7c929214d23058d48db21c5273e"
+    },
+    {
+      "original": "Decompiler/IR/Activation.lean",
+      "extracted": "DecompilerBase/IR/Activation.lean",
+      "original_sha256": "1583bb202c360ca12fa0a53f1afcaf9e185898ca41f76b21c9553ab713c944c9",
+      "extracted_sha256": "f09e260aadc88c8064505060b1c5afdc6b329df9d252a3c0b2881f65bd951ede"
+    },
+    {
+      "original": "Decompiler/IR/Block.lean",
+      "extracted": "DecompilerBase/IR/Block.lean",
+      "original_sha256": "90702d206291d70b1409606e754328f736122c5bb42300a9960678a5f6a4c78f",
+      "extracted_sha256": "9e52f32f01ab2214811ffdea22f81992a76543388b468d9e81b20c2a601511b0"
+    },
+    {
+      "original": "Decompiler/IR/Body.lean",
+      "extracted": "DecompilerBase/IR/Body.lean",
+      "original_sha256": "cfebdd3d066349123523fec18405fbc67bd2fe36ae06eec8f71b2d1849efdbc5",
+      "extracted_sha256": "df2a7bca4885159d63513e54e2198eda9f7c8a10d48c0835b3b1f0bc26f12150"
+    },
+    {
+      "original": "Decompiler/IR/Branch.lean",
+      "extracted": "DecompilerBase/IR/Branch.lean",
+      "original_sha256": "e3cdf5b4188b2e5aa47da4abadcb839a238cdab45d0194187f839a1f193eeea3",
+      "extracted_sha256": "ca4f7727c20a97f08e87ae03dd085aebc7e7ad59a6d701ed1256bb5606f629b3"
+    },
+    {
+      "original": "Decompiler/IR/BufferOp.lean",
+      "extracted": "DecompilerBase/IR/BufferOp.lean",
+      "original_sha256": "2b88c9e9c471f071eced872695eb7e2e5ae55f7b37af3343f338b16d0bb76eb4",
+      "extracted_sha256": "c1d99718396e8435ac05db748b33edc4f742027afb1440b7d86298cea4ab7b21"
+    },
+    {
+      "original": "Decompiler/IR/Calls.lean",
+      "extracted": "DecompilerBase/IR/Calls.lean",
+      "original_sha256": "cbd19b5a9ffec470d8741a80266f73b9db0996dcca8cf78977eba904f84b3f57",
+      "extracted_sha256": "cd16bd7c3fcc27146f71bf9ff4a839990a435229a47433e24969af87646f8d3b"
+    },
+    {
+      "original": "Decompiler/IR/Code.lean",
+      "extracted": "DecompilerBase/IR/Code.lean",
+      "original_sha256": "f389bc24c398b54f74dbcadbf6a37589a698bc37fd0c53b665e7a075fe9cbb04",
+      "extracted_sha256": "9812278ebcccf74cc6480472120fa9b4d0eccc77f3fa3547482fc90cc35e80fe"
+    },
+    {
+      "original": "Decompiler/IR/Effects.lean",
+      "extracted": "DecompilerBase/IR/Effects.lean",
+      "original_sha256": "c8a379e0aa80905d5e75b9bb44d7cda0e0bf6a7a867961cfc09a043d086b2eab",
+      "extracted_sha256": "c8a379e0aa80905d5e75b9bb44d7cda0e0bf6a7a867961cfc09a043d086b2eab"
+    },
+    {
+      "original": "Decompiler/IR/Evaluate.lean",
+      "extracted": "DecompilerBase/IR/Evaluate.lean",
+      "original_sha256": "a2cd222ef5527c81666642e3238f498fc6c27755a661ea563f0d51de0c248e2b",
+      "extracted_sha256": "ed3552224bafe3760d7998f16a20df133e283c68aced234703173c227248bd96"
+    },
+    {
+      "original": "Decompiler/IR/Memory.lean",
+      "extracted": "DecompilerBase/IR/Memory.lean",
+      "original_sha256": "75727e6900e38e861f3931d929121a6a34f4fff365dd1f74968faad27081b6db",
+      "extracted_sha256": "64f2834ccf7f71b81987677aafb98fb8a6951432495cbe22d0b1bc9235d55c1f"
+    },
+    {
+      "original": "Decompiler/IR/MemoryExecute.lean",
+      "extracted": "DecompilerBase/IR/MemoryExecute.lean",
+      "original_sha256": "c862204d7aea5506d47324ed5714f68abf9bec1af61ed0e8b78c5c43c8a50827",
+      "extracted_sha256": "6dd62be834694a31da54ee9b43013fa6a9a855274a5a4da5a2bb86bf35ed9ea5"
+    },
+    {
+      "original": "Decompiler/IR/MemoryOp.lean",
+      "extracted": "DecompilerBase/IR/MemoryOp.lean",
+      "original_sha256": "8e36511bcbcd5c09d4a06c3e4f002f01d4dd190213292915a628597ba778f8d1",
+      "extracted_sha256": "7ea38a82e499056d2700a04da4a2ae1fd2df34b5ce2c1a73f351854d085fd72d"
+    },
+    {
+      "original": "Decompiler/IR/MemoryRegisters.lean",
+      "extracted": "DecompilerBase/IR/MemoryRegisters.lean",
+      "original_sha256": "ef58a9108c39d303d328bdac2fc3ceb8d141c093c02c0af049d7b0ccb9f8d537",
+      "extracted_sha256": "0ebf1ed410b581e6e0b7d219344cca0ff2688cb2fd6a093e8c0a2d0d6bd7668e"
+    },
+    {
+      "original": "Decompiler/IR/Run.lean",
+      "extracted": "DecompilerBase/IR/Run.lean",
+      "original_sha256": "f82b60b223300bd61b3478ca2039cde8e97c4990ad73156b833de849cb762af6",
+      "extracted_sha256": "ee049fc527b28280301c287d65d96346a660ea37117996a7f2d31facdc0d28ec"
+    },
+    {
+      "original": "Decompiler/IR/Scalar.lean",
+      "extracted": "DecompilerBase/IR/Scalar.lean",
+      "original_sha256": "803c04f2e6c4e43661050d436e6d5cd55c0ef4c32361bbcdc4d48621d12726ce",
+      "extracted_sha256": "803c04f2e6c4e43661050d436e6d5cd55c0ef4c32361bbcdc4d48621d12726ce"
+    },
+    {
+      "original": "Decompiler/IR/Targets.lean",
+      "extracted": "DecompilerBase/IR/Targets.lean",
+      "original_sha256": "e3c782aaf77a39e8f488da3590448dd95b0b9047ade3eee97a69e3af7b6f4d07",
+      "extracted_sha256": "e3c782aaf77a39e8f488da3590448dd95b0b9047ade3eee97a69e3af7b6f4d07"
+    },
+    {
+      "original": "Decompiler/IR/ValueCommand.lean",
+      "extracted": "DecompilerBase/IR/ValueCommand.lean",
+      "original_sha256": "7caa5ba70a401bb04b1ec76edda3110163197c0f4e0ce0c80bd7a80468eb9516",
+      "extracted_sha256": "61136dbfce5f5eaaeb003616c63fa865731045ecc7a2dc85b0a9c524c3a5b5ea"
+    },
+    {
+      "original": "Decompiler/IR/ValueExecution.lean",
+      "extracted": "DecompilerBase/IR/ValueExecution.lean",
+      "original_sha256": "cfe5e9d4aac87a30f6b73327deace0b81edeebac4af9ea18e70c0a04a2d9aa02",
+      "extracted_sha256": "d9a71bd1c46959d9a9ddf828aedaf9a1d0695063600379035b1ff91c2bc60ef2"
+    },
+    {
+      "original": "Decompiler/IR/ValueShape.lean",
+      "extracted": "DecompilerBase/IR/ValueShape.lean",
+      "original_sha256": "ed14462991aac56396ba27a26e268ea1e7298791a2ddb15e3a999cf67ce96a09",
+      "extracted_sha256": "0cf88b3b6adbde96f98b51405a72ff331393cbf365ace68980989002950596d1"
+    },
+    {
+      "original": "Decompiler/IR/ValueTransfer.lean",
+      "extracted": "DecompilerBase/IR/ValueTransfer.lean",
+      "original_sha256": "e445f8e3ef9cd4f14edb1d3d1c6059ba6035cafc1fedbb14e1ef7f636fcedb6c",
+      "extracted_sha256": "754274894a853f4a9cd675c7ceae7b8d62307af96cd45a6f5d7114df4c75d3bd"
+    },
+    {
+      "original": "Decompiler/IR/Values.lean",
+      "extracted": "DecompilerBase/IR/Values.lean",
+      "original_sha256": "cd40eab07deae327482437556152bf532cd6823aea1a74c4db76a1aed7a3a24f",
+      "extracted_sha256": "cd40eab07deae327482437556152bf532cd6823aea1a74c4db76a1aed7a3a24f"
+    },
+    {
+      "original": "Decompiler/IR/WorldOp.lean",
+      "extracted": "DecompilerBase/IR/WorldOp.lean",
+      "original_sha256": "75c1e0a046c8aab2e23e6b9b06465c18c5804b8484f6ec4a9cee1ce743e997dc",
+      "extracted_sha256": "792340c39c6fa500e80c667700a5015fe394330f5c817e77f228375f15d094ac"
+    },
+    {
+      "original": "Decompiler/Invocation.lean",
+      "extracted": "DecompilerBase/Invocation.lean",
+      "original_sha256": "4e33f04baf8943687ba2b451420d1025ec7bef95367d4ddd32d37f840f4fa61e",
+      "extracted_sha256": "4e33f04baf8943687ba2b451420d1025ec7bef95367d4ddd32d37f840f4fa61e"
+    },
+    {
+      "original": "Decompiler/Memory/ValueFlow.lean",
+      "extracted": "DecompilerBase/Memory/ValueFlow.lean",
+      "original_sha256": "21935d21dd6f9398d25d10c9bf3334f38029bd962e8389840831aed7a7bd736d",
+      "extracted_sha256": "f4a41448361736809693b9431cc603b1d192d499c55506c75c6ca534056a74d5"
+    },
+    {
+      "original": "Decompiler/Memory/ValueSpan.lean",
+      "extracted": "DecompilerBase/Memory/ValueSpan.lean",
+      "original_sha256": "bc43e4cd46c28ed1c1a3cece310abc0a11e5b5efb221856420ab2b60b93f3378",
+      "extracted_sha256": "e237287a51349ec706a3d02a2621a7289aff610a200e725c6709353e8e5697be"
+    },
+    {
+      "original": "Decompiler/Memory/ValueSummary.lean",
+      "extracted": "DecompilerBase/Memory/ValueSummary.lean",
+      "original_sha256": "6ad43f8b2172a68ef425fc3ed55d91e5aaaa49176e914ff73ef60592350eac62",
+      "extracted_sha256": "c63d346196d99ba63f9dd64c99929fa1dcaa0833613920d6aa4b8b380749de7b"
+    },
+    {
+      "original": "Decompiler/Observation.lean",
+      "extracted": "DecompilerBase/Observation.lean",
+      "original_sha256": "2c3c8ba892ce3e8b3a8286f709aad0efd3c09c66fd678942265f6cf23949a96c",
+      "extracted_sha256": "297c2bbae8b3c198f50bf6883306c4be149e9e7c19e708158eed4da26daa3b5b"
+    },
+    {
+      "original": "Decompiler/Osaka.lean",
+      "extracted": "DecompilerBase/Osaka.lean",
+      "original_sha256": "b22ad2c4984f41a45eb0d462068e54106cd32262753c6d1952eee506dea96f37",
+      "extracted_sha256": "77fa61a24ff4ed9b45f4a562eac90d97cf0907576420a918594a4c92216c302c"
+    },
+    {
+      "original": "Decompiler/Payload.lean",
+      "extracted": "DecompilerBase/Payload.lean",
+      "original_sha256": "c517f3d9290881b9a95e166da4fe18bf369ae59bd368be7e9d728e399251f268",
+      "extracted_sha256": "e6e5daf0a54dbacfadf288a9c95d5439bfc877c336443c4c79fb3e6f5e4bc7f4"
+    },
+    {
+      "original": "Decompiler/Proof/Bytes.lean",
+      "extracted": "DecompilerBase/Proof/Bytes.lean",
+      "original_sha256": "fd5c33fea33b0104a0bd9bdd8916715ef4a75eb3cd045a73d9de0df7339964cf",
+      "extracted_sha256": "d098277a3faa703642f168a5a5884f9c3c98f2592995bdd3d4a33deaebea8bea"
+    },
+    {
+      "original": "Decompiler/Proof/CallMemory.lean",
+      "extracted": "DecompilerBase/Proof/CallMemory.lean",
+      "original_sha256": "ba2b531a088e4f92d64d6a55c7968ad31195fc34c0b9c3e38051e159c9aaa4fe",
+      "extracted_sha256": "a87485938e1c84762eca271be8dea669f15f87e4bdf67ceb26c42e317d83d09f"
+    },
+    {
+      "original": "Decompiler/Proof/Memory.lean",
+      "extracted": "DecompilerBase/Proof/Memory.lean",
+      "original_sha256": "faaf8deff15049c1bba69dcf5c2475bc1b17f7d546a97f3b0292490219d4baa3",
+      "extracted_sha256": "994dc3060e6ead0a603ee56eea0fdd639f8688d1f8dc664177042f4751d8310d"
+    },
+    {
+      "original": "Decompiler/Proof/Readback.lean",
+      "extracted": "DecompilerBase/Proof/Readback.lean",
+      "original_sha256": "673862bc011e26fdef7191233d6d5761b34d8094a3cc431683994cc4412a66c9",
+      "extracted_sha256": "c111f0db22f2bf4f3845c8a1274028e25369ab05ac7f3a23401e1d204fbc9178"
+    },
+    {
+      "original": "Decompiler/Proof/Registers.lean",
+      "extracted": "DecompilerBase/Proof/Registers.lean",
+      "original_sha256": "2fa50090c4a321a3ef7f6ddb590220ae7ebb1d5538e32c0e005b38958d6d7e9e",
+      "extracted_sha256": "fd01e9b171d86d73411de72609fa4dae19ded3454a34c2c8452764bb44295dba"
+    },
+    {
+      "original": "Decompiler/Proof/Segments.lean",
+      "extracted": "DecompilerBase/Proof/Segments.lean",
+      "original_sha256": "7a1a951443d3f14d364103dfac7c08a90bfad9bbc51f08f32d79f819fd7493a9",
+      "extracted_sha256": "ca431e02042342fdd6a0bd036c4c248443432ebfe0184eb17b041038eff8c27f"
+    },
+    {
+      "original": "Decompiler/Proof/ValueCells.lean",
+      "extracted": "DecompilerBase/Proof/ValueCells.lean",
+      "original_sha256": "37ce5e94a1ae57e8021950fe2fa8ea53f753d9f24d2448f3c97f62d137977a08",
+      "extracted_sha256": "53089c838e73d81fc053306b785e2e30c469e585381e1b11f8471fc5e6d91aa1"
+    },
+    {
+      "original": "Decompiler/Proof/ValueInputs.lean",
+      "extracted": "DecompilerBase/Proof/ValueInputs.lean",
+      "original_sha256": "272a87a21f5630c0b7c149a8a67b5dbb534f7ac586e27424e994464c073f0b53",
+      "extracted_sha256": "14701163fb0c9f15a9574ede46e4933e59d606e56978a52b1f8f11fde8408436"
+    },
+    {
+      "original": "Decompiler/Proof/ValueStack.lean",
+      "extracted": "DecompilerBase/Proof/ValueStack.lean",
+      "original_sha256": "9d3b168ccd8f5c1732ad38b8c744dd81095cc13d5fb3bc1dd81e6e453461e596",
+      "extracted_sha256": "ceebed45a1e9e4f413709ba0f48493ff1f1a7bbf0f254dbccac45bd76be4fd6b"
+    },
+    {
+      "original": "Decompiler/Region.lean",
+      "extracted": "DecompilerBase/Region.lean",
+      "original_sha256": "c6eec4b05ff1e4ff3640a6f76bdee5953ec2e66106c9c5d3f373e2fc8d52ccbe",
+      "extracted_sha256": "13ab88df915137de3456c804cb9ff2714f7c2a6273b9a28b96c5ec2780f291db"
+    },
+    {
+      "original": "Decompiler/SSA.lean",
+      "extracted": "DecompilerBase/SSA.lean",
+      "original_sha256": "e2299af094a92e9bbd19acb0582a17155244f902743f770f5ca9f862701c9861",
+      "extracted_sha256": "82d03bad6a3543ec3be2e4bcc0e0886abd530b3780e18f112e025ae05141179c"
+    },
+    {
+      "original": "Decompiler/Semantics.lean",
+      "extracted": "DecompilerBase/Semantics.lean",
+      "original_sha256": "7de0c1b20a3d8406b9511f3dacb6e2f4cf6854f39db5643e435ccaa0a0e0cfe8",
+      "extracted_sha256": "0bca0e1ad317886dced16db5ccab3efeb0fe8de732801b38ff3d899c09053de8"
+    },
+    {
+      "original": "Decompiler/Target.lean",
+      "extracted": "DecompilerBase/Target.lean",
+      "original_sha256": "424ca3207461bf21a681d7334ab1d718e540e490dc464199b745f1536ad75f11",
+      "extracted_sha256": "040038d516b6b8baf3d217ff5d47749327bf204e922a64058b7249ef2785a203"
+    },
+    {
+      "original": "Decompiler/Word.lean",
+      "extracted": "DecompilerBase/Word.lean",
+      "original_sha256": "d20b0793bd3eacc4357322027280ad8152c5a94bffa4f4a8bac56624c08ad4f4",
+      "extracted_sha256": "d20b0793bd3eacc4357322027280ad8152c5a94bffa4f4a8bac56624c08ad4f4"
+    }
+  ],
+  "moved_declarations": [
+    {
+      "name": "Decompiler.Pass",
+      "original": "Decompiler/Pass.lean",
+      "extracted": "DecompilerBase/Pass.lean",
+      "verbatim_sha256": "67a179ba169ded338e8bfe6b48ad64f205a442f6f9679a335bd8ca10c81d04f4"
+    },
+    {
+      "name": "Decompiler.Pass.fold_sound",
+      "original": "Decompiler/Proof/Program.lean",
+      "extracted": "DecompilerBase/Pass.lean",
+      "verbatim_sha256": "07bceb6b376eda912c9330fb24ba6aec4583170f574d01b955649c896f9f4e86"
+    }
+  ],
+  "semantic_body_changes": []
+}

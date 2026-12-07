@@ -1,4 +1,4 @@
-import DecompilerBase.Bytecode
+import EvmIR.Bytecode
 import EvmSemantics.EVM.BigStep
 import EvmSemantics.EVM.StepF
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Check the semantic extraction against its committed provenance, offline.
+"""Check the reviewed four-repository ownership boundary and source provenance.
 
-An optional --upstream checkout additionally checks the original Git revision
-and source bytes. This checks the source move; it does not replace Lean proof
-checking or independent pinning of this checker and provenance.json.
+The former full dependency-closure extraction is archived under migration/.
+This migration intentionally changes module ownership and the IR program type;
+its semantic preservation is proved in the implementation's LanguageBoundary.
+This source check does not replace the fixed Lean acceptance and kernel replay.
 """
 
 import argparse
@@ -15,13 +16,8 @@ import subprocess
 import sys
 
 
-UPSTREAM_COMMIT = "7a1d9233a129e3e1e245044999bb71656a123145"
-MODULE_COUNT = 47
-PASS_HEADER = (
-    "import DecompilerBase.Semantics\n\nnamespace Decompiler\n\n"
-    "open EvmSemantics.EVM\n\n"
-)
-PASS_FOOTER = "\n\nend Decompiler\n"
+UPSTREAM_COMMIT = "80c9adde9302d768e3d2cb47caa1c344a5362c1b"
+CONTRACT_MODULES = {"Audit", "Contract", "Execution", "Observation", "Osaka", "Pass", "Semantics"}
 
 
 def require(condition, message):
@@ -29,143 +25,78 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
-
-
 def read_file(root, relative):
     path = root / relative
     require(not path.is_symlink(), f"unexpected symlink: {relative}")
-    require(path.resolve().is_relative_to(root.resolve()),
-            f"path escapes checkout: {relative}")
+    require(path.resolve().is_relative_to(root.resolve()), f"path escapes checkout: {relative}")
     return path.read_bytes()
-
-
-def imports(data, path):
-    result = []
-    for line in data.decode("utf-8").splitlines():
-        if line.startswith("import "):
-            require(re.fullmatch(r"import [A-Za-z_][\w.]*", line) is not None,
-                    f"unsupported import syntax in {path}: {line}")
-            name = line.split()[1]
-            require(not name.startswith("Decompiler."),
-                    f"implementation import in base: {path}: {name}")
-            result.append(name)
-    return result
-
-
-def upstream_snippets(upstream):
-    original_pass = read_file(upstream, "Decompiler/Pass.lean").decode("utf-8")
-    original_program = read_file(upstream, "Decompiler/Proof/Program.lean").decode("utf-8")
-    return [
-        original_pass[original_pass.index("/-- Every pass preserves"):
-                      original_pass.index("def Pass.promoteMemory")].rstrip(),
-        original_program[original_program.index("theorem Pass.fold_sound"):
-                         original_program.rindex("end Decompiler")].rstrip(),
-    ]
 
 
 def check(base, upstream):
     provenance = json.loads(read_file(base, "provenance.json"))
-    require(provenance["schema_version"] == 1, "unexpected provenance schema")
-    require(provenance["upstream_commit"] == UPSTREAM_COMMIT,
-            "unexpected upstream baseline commit")
-    require(provenance["extraction_root"] == "Decompiler.Semantics",
-            "unexpected semantic extraction root")
-    require(provenance["module_prefix_from"] == "Decompiler"
-            and provenance["module_prefix_to"] == "DecompilerBase"
-            and provenance["declaration_namespace"] == "Decompiler",
-            "unexpected module or declaration namespace")
-    require(provenance["semantic_body_changes"] == [],
-            "this extraction must not change semantic bodies")
-    files = provenance["files"]
-    require(provenance["module_count"] == MODULE_COUNT and len(files) == MODULE_COUNT,
-            f"expected exactly {MODULE_COUNT} extracted modules")
+    require(provenance["schema_version"] == 2, "unexpected boundary provenance schema")
+    require(provenance["upstream_commit"] == UPSTREAM_COMMIT, "unexpected upstream baseline")
+    expected = {f"DecompilerBase/{name}.lean" for name in CONTRACT_MODULES}
+    actual = {str(p.relative_to(base)) for p in (base / "DecompilerBase").rglob("*.lean")}
+    require(actual == expected, "thin base contains unexpected or missing modules")
+    protected = expected | {"DecompilerBase.lean", "VerificationAudit.lean", "verification/Acceptance.lean"}
+    require({entry["path"] for entry in provenance["files"]} == protected
+            and len(provenance["files"]) == len(protected), "incomplete protected-source manifest")
+    for entry in provenance["files"]:
+        data = read_file(base, entry["path"])
+        require(hashlib.sha256(data).hexdigest() == entry["sha256"],
+                f"source SHA-256 mismatch: {entry['path']}")
+
+    # The HIR is a standalone dependency. No base module may import the editable
+    # decompiler, including its optimized executor and analysis certificates.
+    for path in expected | {"DecompilerBase.lean"}:
+        for line in read_file(base, path).decode().splitlines():
+            if line.startswith("import "):
+                require(re.fullmatch(r"import [A-Za-z_][\w.]*", line) is not None,
+                        f"unsupported import syntax in {path}: {line}")
+                module = line.split()[1]
+                require(not module.startswith("Decompiler."),
+                        f"implementation import in contract base: {path}: {module}")
+                if module.startswith("DecompilerBase."):
+                    require(module.replace(".", "/") + ".lean" in expected,
+                            f"unlisted contract dependency: {module}")
+
+    shims = provenance["compatibility_shims"]
+    require(len({m["path"] for m in shims}) == len(shims), "duplicate compatibility shim")
+    for entry in shims:
+        require(re.fullmatch(r"Decompiler/(?:[A-Za-z_]\w*/)*[A-Za-z_]\w*\.lean", entry["path"]),
+                f"invalid compatibility path: {entry['path']}")
+        require(entry["module"].startswith(("EvmIR.", "DecompilerBase.")),
+                f"untrusted compatibility destination: {entry['module']}")
+    editable = set(provenance["implementation_owned_legacy_modules"])
+    require(not editable.intersection(entry["path"] for entry in shims),
+            "a module is both implementation-owned and a fixed semantic shim")
 
     if upstream is not None:
-        head = subprocess.check_output(
-            ["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True
-        ).strip()
-        require(head == UPSTREAM_COMMIT,
-                f"upstream HEAD is {head}, expected {UPSTREAM_COMMIT}")
-
-    graph = {}
-    for entry in files:
-        original, extracted = entry["original"], entry["extracted"]
-        require(re.fullmatch(r"Decompiler/(?:[A-Za-z_]\w*/)*[A-Za-z_]\w*\.lean", original),
-                f"invalid original module path: {original}")
-        require(extracted == original.replace("Decompiler/", "DecompilerBase/", 1),
-                f"unexpected extraction path for {original}")
-        module = extracted.removesuffix(".lean").replace("/", ".")
-        require(module not in graph, f"duplicate module: {module}")
-        data = read_file(base, extracted)
-        require(digest(data) == entry["extracted_sha256"],
-                f"extracted SHA-256 mismatch: {extracted}")
-        # Undo precisely the one transformation permitted by the extraction.
-        normalized = re.sub(rb"(?m)^import DecompilerBase(?=\.)",
-                            b"import Decompiler", data)
-        require(digest(normalized) == entry["original_sha256"],
-                f"normalized original SHA-256 mismatch: {extracted}")
+        head = subprocess.check_output(["git", "--no-replace-objects", "-C", str(upstream),
+                                        "rev-parse", "HEAD"], text=True).strip()
+        require(head == UPSTREAM_COMMIT, f"upstream HEAD differs: {head}")
+    # Source observations and the Osaka adapter are unchanged except imports.
+    for entry in provenance["unchanged_source_adapters"]:
+        data = read_file(base, entry["path"])
+        normalized = re.sub(rb"(?m)^import (?:DecompilerBase|EvmIR)(?=\.)", b"import Decompiler", data)
+        require(hashlib.sha256(normalized).hexdigest() == entry["original_sha256"],
+                f"source semantics changed: {entry['path']}")
         if upstream is not None:
-            source = read_file(upstream, original)
-            require(digest(source) == entry["original_sha256"] and source == normalized,
-                    f"upstream source differs from extraction: {original}")
-        graph[module] = [name for name in imports(data, extracted)
-                         if name.startswith("DecompilerBase.")]
-
-    # Every local import must be extracted, and every extracted file must belong
-    # to the semantic root's actual import closure (no silently omitted files).
-    visited = set()
-    pending = ["DecompilerBase.Semantics"]
-    while pending:
-        name = pending.pop()
-        require(name in graph, f"missing semantic dependency: {name}")
-        if name not in visited:
-            visited.add(name)
-            pending.extend(graph[name])
-    require(visited == set(graph), "provenance includes modules outside the semantic closure")
-
-    pass_text = read_file(base, "DecompilerBase/Pass.lean").decode("utf-8")
-    require(pass_text.startswith(PASS_HEADER) and pass_text.endswith(PASS_FOOTER),
-            "Pass module wrapper differs from the reviewed extraction")
-    body = pass_text[len(PASS_HEADER):-len(PASS_FOOTER)]
-    parts = body.split("\n\ntheorem Pass.fold_sound", 1)
-    require(len(parts) == 2, "missing Pass.fold_sound declaration")
-    snippets = [parts[0], "theorem Pass.fold_sound" + parts[1]]
-    expected = [
-        ("Decompiler.Pass", "Decompiler/Pass.lean"),
-        ("Decompiler.Pass.fold_sound", "Decompiler/Proof/Program.lean"),
-    ]
-    declarations = provenance["moved_declarations"]
-    require(len(declarations) == len(expected), "expected exactly two moved declarations")
-    for entry, snippet, (name, original) in zip(declarations, snippets, expected):
-        require(entry["name"] == name and entry["original"] == original
-                and entry["extracted"] == "DecompilerBase/Pass.lean",
-                f"unexpected provenance for moved declaration: {name}")
-        require(digest(snippet.encode("utf-8")) == entry["verbatim_sha256"],
-                f"moved declaration SHA-256 mismatch: {name}")
-    if upstream is not None:
-        require(snippets == upstream_snippets(upstream),
-                "Pass declarations differ from the upstream baseline")
-
-    # Include new interface modules in the no-implementation-import check.
-    for path in [base / "DecompilerBase.lean", *(base / "DecompilerBase").rglob("*.lean")]:
-        imports(read_file(base, path.relative_to(base)), path.relative_to(base))
+            require(read_file(upstream, entry["original"]) == normalized,
+                    f"source adapter differs from upstream: {entry['original']}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", type=Path,
-                        help="optional local checkout at the pinned upstream commit")
+    parser.add_argument("--upstream", type=Path, help="optional checkout at the pinned upstream baseline")
     args = parser.parse_args()
     try:
         check(Path(__file__).resolve().parents[1], args.upstream)
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
-    suffix = " and pinned upstream checkout" if args.upstream is not None else " (offline)"
-    print(f"PASS: {MODULE_COUNT} exact normalized modules, closed imports, "
-          f"and 2 verbatim declarations{suffix}.")
+    print("PASS: thin contract boundary, protected sources, fixed shim ownership, unchanged source observations/adapter.")
     return 0
 
 
