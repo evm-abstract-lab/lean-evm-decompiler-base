@@ -42,10 +42,15 @@ passes while proving that each pass preserves this fixed contract.
 
 ## Extraction and compatibility
 
-The baseline is upstream commit
-[`7a1d9233a129e3e1e245044999bb71656a123145`](https://github.com/evm-abstract-lab/lean-evm-decompiler/tree/7a1d9233a129e3e1e245044999bb71656a123145).
+The current extraction baseline is upstream commit
+[`80c9adde9302d768e3d2cb47caa1c344a5362c1b`](https://github.com/evm-abstract-lab/lean-evm-decompiler/tree/80c9adde9302d768e3d2cb47caa1c344a5362c1b),
+which includes the call-memory-windows change. The initial extraction used
+`7a1d9233a129e3e1e245044999bb71656a123145`; the separate compatibility update
+changes seven extracted modules and adds `Proof.CallMemory`. See
+[call-memory compatibility](CallMemoryCompatibility.md) for its scope and
+the unchanged contract and verification policy.
 
-This package contains the complete **47-module local import closure of
+This package contains the complete **48-module local import closure of
 `Decompiler.Semantics`**. For these modules, only imports beginning with
 `import Decompiler.` are rewritten to `import DecompilerBase.`; the remaining
 source bytes are unchanged. The `Pass` interface and composition proof are also

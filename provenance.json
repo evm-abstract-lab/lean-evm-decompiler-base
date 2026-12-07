@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "upstream_repository": "https://github.com/evm-abstract-lab/lean-evm-decompiler",
-  "upstream_commit": "7a1d9233a129e3e1e245044999bb71656a123145",
+  "upstream_commit": "80c9adde9302d768e3d2cb47caa1c344a5362c1b",
   "extraction_root": "Decompiler.Semantics",
   "module_prefix_from": "Decompiler",
   "module_prefix_to": "DecompilerBase",
   "declaration_namespace": "Decompiler",
   "transformation": "Only import lines beginning with import Decompiler. are rewritten to import DecompilerBase.; all other bytes in the listed modules are preserved.",
-  "module_count": 47,
+  "module_count": 48,
   "files": [
     {
       "original": "Decompiler/Bytecode.lean",
@@ -42,8 +42,8 @@
     {
       "original": "Decompiler/IR/Activation.lean",
       "extracted": "DecompilerBase/IR/Activation.lean",
-      "original_sha256": "dcbe5c54714c00bbe539c66b5e854ef815d6b1b40caf42baeca3e10c323394b9",
-      "extracted_sha256": "d45c8db2cbecf1d682281a53c1316747c72d37304b55e4ca845a9bafb9504297"
+      "original_sha256": "1583bb202c360ca12fa0a53f1afcaf9e185898ca41f76b21c9553ab713c944c9",
+      "extracted_sha256": "f09e260aadc88c8064505060b1c5afdc6b329df9d252a3c0b2881f65bd951ede"
     },
     {
       "original": "Decompiler/IR/Block.lean",
@@ -90,8 +90,8 @@
     {
       "original": "Decompiler/IR/Evaluate.lean",
       "extracted": "DecompilerBase/IR/Evaluate.lean",
-      "original_sha256": "7ad5fd6467290732b79cca6e9b496860ee17cea8ced185347fa3965012197198",
-      "extracted_sha256": "491397efcc6dd3b99bef2a26e0ca4dafe85064a891b9573639d8f519a06cc22e"
+      "original_sha256": "a2cd222ef5527c81666642e3238f498fc6c27755a661ea563f0d51de0c248e2b",
+      "extracted_sha256": "ed3552224bafe3760d7998f16a20df133e283c68aced234703173c227248bd96"
     },
     {
       "original": "Decompiler/IR/Memory.lean",
@@ -150,14 +150,14 @@
     {
       "original": "Decompiler/IR/ValueShape.lean",
       "extracted": "DecompilerBase/IR/ValueShape.lean",
-      "original_sha256": "a86cfc02780e636dd996c4754d4b0711c16631f103ff66e312be0886c55ff0e3",
-      "extracted_sha256": "3eaa7ded72cb23009d11147eaa69eb015959e863db5f1e0773456752752259a4"
+      "original_sha256": "ed14462991aac56396ba27a26e268ea1e7298791a2ddb15e3a999cf67ce96a09",
+      "extracted_sha256": "0cf88b3b6adbde96f98b51405a72ff331393cbf365ace68980989002950596d1"
     },
     {
       "original": "Decompiler/IR/ValueTransfer.lean",
       "extracted": "DecompilerBase/IR/ValueTransfer.lean",
-      "original_sha256": "a72f98aec81faf9dcb5d598a327c7fe49a9ef916e8f45f09631063b70ee90062",
-      "extracted_sha256": "b7663fc6eee60036ad1fcd3012daaac9560283b104cfdc7863c56f0d438a5f53"
+      "original_sha256": "e445f8e3ef9cd4f14edb1d3d1c6059ba6035cafc1fedbb14e1ef7f636fcedb6c",
+      "extracted_sha256": "754274894a853f4a9cd675c7ceae7b8d62307af96cd45a6f5d7114df4c75d3bd"
     },
     {
       "original": "Decompiler/IR/Values.lean",
@@ -180,8 +180,8 @@
     {
       "original": "Decompiler/Memory/ValueFlow.lean",
       "extracted": "DecompilerBase/Memory/ValueFlow.lean",
-      "original_sha256": "f6801df9c17c8e5d3cd6246497d60d9839acb11750a24fbca4664bb4310f808b",
-      "extracted_sha256": "fb03567346c927d4a8edc797edc42537d71f31dffe158dd2b8af8bde535348b7"
+      "original_sha256": "21935d21dd6f9398d25d10c9bf3334f38029bd962e8389840831aed7a7bd736d",
+      "extracted_sha256": "f4a41448361736809693b9431cc603b1d192d499c55506c75c6ca534056a74d5"
     },
     {
       "original": "Decompiler/Memory/ValueSpan.lean",
@@ -220,6 +220,12 @@
       "extracted_sha256": "d098277a3faa703642f168a5a5884f9c3c98f2592995bdd3d4a33deaebea8bea"
     },
     {
+      "original": "Decompiler/Proof/CallMemory.lean",
+      "extracted": "DecompilerBase/Proof/CallMemory.lean",
+      "original_sha256": "ba2b531a088e4f92d64d6a55c7968ad31195fc34c0b9c3e38051e159c9aaa4fe",
+      "extracted_sha256": "a87485938e1c84762eca271be8dea669f15f87e4bdf67ceb26c42e317d83d09f"
+    },
+    {
       "original": "Decompiler/Proof/Memory.lean",
       "extracted": "DecompilerBase/Proof/Memory.lean",
       "original_sha256": "faaf8deff15049c1bba69dcf5c2475bc1b17f7d546a97f3b0292490219d4baa3",
@@ -246,8 +252,8 @@
     {
       "original": "Decompiler/Proof/ValueCells.lean",
       "extracted": "DecompilerBase/Proof/ValueCells.lean",
-      "original_sha256": "3210727e8e27aeb6261bc15f49e197104676d403c26891ab2f3933195c9d0191",
-      "extracted_sha256": "cacf22d2181658b4396a7b70e1d0cee30ea08cd9c439732fcd68f3ea05d3d99c"
+      "original_sha256": "37ce5e94a1ae57e8021950fe2fa8ea53f753d9f24d2448f3c97f62d137977a08",
+      "extracted_sha256": "53089c838e73d81fc053306b785e2e30c469e585381e1b11f8471fc5e6d91aa1"
     },
     {
       "original": "Decompiler/Proof/ValueInputs.lean",
@@ -258,8 +264,8 @@
     {
       "original": "Decompiler/Proof/ValueStack.lean",
       "extracted": "DecompilerBase/Proof/ValueStack.lean",
-      "original_sha256": "971a8f1ec63706930729803f8ea64009c90d0a9f833fc3103fc262c5b3ea0bb8",
-      "extracted_sha256": "ab7b6a241707b5a68c392cc00dbf7ead4f1cc1ea2a98b27f21d829581a5da8e1"
+      "original_sha256": "9d3b168ccd8f5c1732ad38b8c744dd81095cc13d5fb3bc1dd81e6e453461e596",
+      "extracted_sha256": "ceebed45a1e9e4f413709ba0f48493ff1f1a7bbf0f254dbccac45bd76be4fd6b"
     },
     {
       "original": "Decompiler/Region.lean",

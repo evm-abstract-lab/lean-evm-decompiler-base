@@ -15,8 +15,8 @@ import subprocess
 import sys
 
 
-UPSTREAM_COMMIT = "7a1d9233a129e3e1e245044999bb71656a123145"
-MODULE_COUNT = 47
+UPSTREAM_COMMIT = "80c9adde9302d768e3d2cb47caa1c344a5362c1b"
+MODULE_COUNT = 48
 PASS_HEADER = (
     "import DecompilerBase.Semantics\n\nnamespace Decompiler\n\n"
     "open EvmSemantics.EVM\n\n"
