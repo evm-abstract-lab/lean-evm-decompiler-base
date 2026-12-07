@@ -1,6 +1,6 @@
 import DecompilerBase.Semantics
 
-namespace Decompiler
+namespace Decompiler.HIR
 
 open EvmSemantics.EVM
 
@@ -17,4 +17,4 @@ theorem Pass.fold_sound {α : Type} {observe : List State → Option α} {code :
   · intro p ih pass _
     exact pass.preserves code p ih
 
-end Decompiler
+end Decompiler.HIR

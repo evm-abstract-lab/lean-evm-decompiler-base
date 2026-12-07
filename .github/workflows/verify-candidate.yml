@@ -49,7 +49,7 @@ jobs:
           use-mathlib-cache: 'false'
       - name: Check rejection policy
         run: python3 -m unittest discover -s trusted-base/scripts -p 'test_*.py' -v
-      - name: Verify the fixed full-trace contract
+      - name: Verify output HIR and actual executor against the fixed contract
         env:
           BASE_SHA: ${{ github.sha }}
           CANDIDATE_SHA: ${{ inputs.candidate_sha }}

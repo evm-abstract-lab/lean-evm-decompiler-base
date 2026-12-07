@@ -23,8 +23,11 @@ import tomllib
 
 BASE_PACKAGE = "lean_evm_decompiler_base"
 BASE_URL = "https://github.com/evm-abstract-lab/lean-evm-decompiler-base"
+HIR_PACKAGE = "lean_evm_ir"
+HIR_URL = "https://github.com/evm-abstract-lab/lean-evm-ir"
+EVM_URL = "https://github.com/evm-abstract-lab/evm-semantics"
 MODULE = "DecompilerBaseAcceptance"
-RESERVED_ROOTS = {"DecompilerBase", MODULE, "VerificationAudit", "EvmSemantics", "Batteries", "Init", "Lean", "Lake", "Std"}
+RESERVED_ROOTS = {"DecompilerBase", "EvmIR", MODULE, "VerificationAudit", "EvmSemantics", "Batteries", "Init", "Lean", "Lake", "Std"}
 ALLOWED_AXIOMS = ["propext", "Classical.choice", "Quot.sound"]
 
 
@@ -91,7 +94,12 @@ def trusted_dependencies(base: dict[str, bytes]) -> dict[str, dict]:
     for package in packages:
         require(package["type"] == "git" and re.fullmatch(r"[0-9a-f]{40}", package["rev"]),
                 "trusted dependencies must use exact Git commits")
-    return {p["name"]: p for p in packages}
+    dependencies = {p["name"]: p for p in packages}
+    require(HIR_PACKAGE in dependencies and dependencies[HIR_PACKAGE]["url"] == HIR_URL,
+            "trusted base must pin the independent HIR repository")
+    require("evm_semantics" in dependencies and dependencies["evm_semantics"]["url"] == EVM_URL,
+            "trusted base must pin the organization EVM model fork")
+    return dependencies
 
 
 def preflight(base: dict[str, bytes], candidate: dict[str, bytes], base_revision: str) -> None:
@@ -141,13 +149,14 @@ def preflight(base: dict[str, bytes], candidate: dict[str, bytes], base_revision
         require(forbidden is None,
                 f"candidate requires runtime/native-trust review: {path}: {forbidden.group(0) if forbidden else ''}")
     provenance = parse_json(base, "provenance.json")
+    require(provenance["schema_version"] == 2, "unsupported boundary provenance schema")
     for item in provenance["files"]:
-        require(hashlib.sha256(base[item["extracted"]]).hexdigest() == item["extracted_sha256"],
-                f"base extraction provenance mismatch: {item['extracted']}")
-        legacy = item["original"]
+        require(hashlib.sha256(base[item["path"]]).hexdigest() == item["sha256"],
+                f"base boundary provenance mismatch: {item['path']}")
+    for item in provenance["compatibility_shims"]:
+        legacy = item["path"]
         if legacy in candidate:
-            module = item["extracted"].removesuffix(".lean").replace("/", ".")
-            require(candidate[legacy] == f"import {module}\n".encode(),
+            require(candidate[legacy] == f"import {item['module']}\n".encode(),
                     f"legacy semantic module must remain an import-only compatibility shim: {legacy}")
 
 
@@ -264,11 +273,15 @@ def main() -> int:
         "status": "accepted", "base_revision": args.base_revision,
         "candidate_revision": args.candidate_revision,
         "toolchain": base["lean-toolchain"].decode().strip(),
-        "theorems": [f"{MODULE}.all_modes", f"{MODULE}.default_entry"],
+        "theorems": [f"{MODULE}.all_modes", f"{MODULE}.default_entry", f"{MODULE}.actual_execution"],
+        "semantic_dependencies": {
+            name: {"url": package["url"], "revision": package["rev"]}
+            for name, package in trusted_dependencies(base).items()
+        },
         "allowed_axioms": ALLOWED_AXIOMS,
         "acceptance_source_sha256": hashlib.sha256(acceptance).hexdigest(),
         "proof_auditor_sha256": auditor_digest,
-        "scope": "logical Decompiler.decompile; not native CLI/renderer/artifact correctness",
+        "scope": "actual Decompiler.decompile output HIR and optimized executor full-state traces; not native CLI/renderer/artifact correctness",
     }
     (workspace / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))

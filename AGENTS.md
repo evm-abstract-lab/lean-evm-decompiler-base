@@ -1,8 +1,9 @@
 # Semantic base maintenance
 
 This repository owns the versioned soundness contract used to accept decompiler
-implementations. Analysis and optimizer work normally belongs in
-`evm-abstract-lab/lean-evm-decompiler`.
+implementations. The fixed high-level IR syntax and reference semantics belong
+to `evm-abstract-lab/lean-evm-ir`. Analysis, optimized execution, and their proofs
+belong in `evm-abstract-lab/lean-evm-decompiler`.
 
 - Preserve `SoundFor` admission/source identity, exact finite full-state trace
   equivalence, and its existing reachable normal in-frame successor coverage.
@@ -11,11 +12,16 @@ implementations. Analysis and optimizer work normally belongs in
 - Treat semantic definitions, dependency/toolchain pins, and verification policy
   changes as explicit base upgrades, with the changed guarantee explained in
   the PR. A normal algorithm improvement is not a base upgrade.
-- Declaration namespaces remain `Decompiler.*`; module paths are
-  `DecompilerBase.*`. Never import the implementation package into this base.
-- For the initial extraction, keep moved bodies unchanged apart from the
-  recorded import-prefix transformation. Run `scripts/check_extraction.py`
-  before proposing changes and explain any intentional provenance migration.
+- The fixed contract is `Decompiler.HIR.SoundFor`; `DecompilerBase.Correct`
+  quantifies over the fixed `Decompiler.HIR.Program`. Never import the
+  implementation package or its optimized executor into this base.
+- Keep the actual output projection and actual executor admission/start/step/
+  halt/observation constants explicitly bound in the independent acceptance
+  template and prebuilt auditor. Do not substitute candidate-selected predicates.
+- Pin HIR, the organization EVM fork, transitive dependencies, and the toolchain
+  together. Run `scripts/check_extraction.py` before proposing changes; it now
+  checks the reviewed four-repository ownership boundary. The historical whole
+  dependency extraction is archived under `migration/`.
 - Run the base build and the relevant proof/policy checks. State which results
   were actually executed, and never describe repository separation as proof of
   GitHub permission enforcement or hostile-process isolation.

@@ -23,22 +23,70 @@ private def decompile (source passes strategy contexts : Expr) : Expr :=
   mkAppN (mkConst `Decompiler.decompile)
     #[stateList, observer, source, passes, strategy, contexts]
 
+private def outputIR (program : Expr) : Expr :=
+  mkApp (mkConst `Decompiler.Program.toHIR) program
+
 private def defaultType : Expr :=
   let nilPasses := mkApp (mkConst ``List.nil [Level.zero]) passType
   let noContexts := mkApp (mkConst ``Option.none [Level.zero]) (mkConst ``Nat)
   let compile := Expr.lam `source (mkConst ``ByteArray)
-    (decompile (.bvar 0) nilPasses
-      (mkConst `Decompiler.Structure.Strategy.dispatcher) noContexts) .default
+    (outputIR (decompile (.bvar 0) nilPasses
+      (mkConst `Decompiler.Structure.Strategy.dispatcher) noContexts)) .default
   mkApp (mkConst `DecompilerBase.Correct) compile
 
 private def allModesType : Expr :=
   let result := decompile (.bvar 3) (.bvar 2) (.bvar 1) (.bvar 0)
-  let goal := mkAppN (mkConst `Decompiler.SoundFor)
-    #[stateList, observer, .bvar 3, result]
+  let goal := mkAppN (mkConst `Decompiler.HIR.SoundFor)
+    #[stateList, observer, .bvar 3, outputIR result]
   Expr.forallE `source (mkConst ``ByteArray)
     (.forallE `passes passesType
       (.forallE `strategy (mkConst `Decompiler.Structure.Strategy)
         (.forallE `memoryContexts contextsType goal .default) .default) .default) .default
+
+private def executionType : Expr :=
+  let result := decompile (.bvar 4) (.bvar 3) (.bvar 2) (.bvar 1)
+  let machineType := mkConst `Decompiler.Machine
+  let machine := mkApp (mkConst `Decompiler.machine) result
+  let initial := mkApp2 (mkConst `Decompiler.Machine.start)
+    machine (.bvar 0)
+  let reference := mkApp2 (mkConst `Decompiler.HIR.Machine.start)
+    (mkApp (mkConst `Decompiler.HIR.machine) (outputIR result)) (.bvar 0)
+  let execution := mkAppN (mkConst `DecompilerBase.ExecutionCorrect)
+    #[mkConst `Decompiler.IR.Activation, initial,
+      mkConst `Decompiler.IR.Activation.step, mkConst `Decompiler.IR.Activation.done,
+      mkConst `Decompiler.IR.Activation.observe, reference]
+  let admitted := mkApp3 (mkConst ``Eq [Level.one])
+    (mkApp (mkConst ``Option [Level.zero]) machineType)
+    (mkApp (mkConst `Decompiler.prepare) result)
+    (mkApp2 (mkConst ``Option.some [Level.zero]) machineType machine)
+  let sameSource := mkApp3 (mkConst ``Eq [Level.one]) (mkConst ``ByteArray)
+    (mkApp (mkConst `Decompiler.Machine.runtime) machine) (.bvar 4)
+  let goal := mkApp2 (mkConst ``And) admitted (mkApp2 (mkConst ``And) sameSource execution)
+  Expr.forallE `source (mkConst ``ByteArray)
+    (.forallE `passes passesType
+      (.forallE `strategy (mkConst `Decompiler.Structure.Strategy)
+        (.forallE `memoryContexts contextsType
+          (.forallE `entry (mkConst `Decompiler.Invocation) goal .default) .default) .default) .default) .default
+
+/-- The certified language value must be the stored first field of the actual
+    output structure, rather than an editable function computing a separate
+    correct-looking sidecar. Read raw declaration terms, not candidate-provided
+    projection metadata or environment extensions. -/
+private def auditStoredOutput (env : Environment) : IO Unit := do
+  let name := `Decompiler.Program.toHIR
+  let some (.defnInfo info) := env.checked.get.find? name |
+    throw <| IO.userError "missing actual output HIR projection"
+  let program := mkConst `Decompiler.Program
+  let expected := Expr.forallE `self program (mkConst `Decompiler.HIR.Program) .default
+  match Kernel.isDefEq env {} info.type expected with
+  | .ok true => pure ()
+  | _ => throw <| IO.userError "actual output projection has a different HIR type"
+  match info.value with
+  | .lam _ domain (.proj structureName 0 (.bvar 0)) _ =>
+    unless structureName == `Decompiler.Program && domain == program do
+      throw <| IO.userError "output HIR must be the stored first projection of Decompiler.Program"
+  | _ => throw <| IO.userError "output HIR must be the stored first projection of Decompiler.Program"
+  IO.println "PASS: actual output HIR is the stored Program.toHIR field"
 
 -- Recurse over actual constant types and values, deliberately ignoring cached
 -- axiom metadata exported by untrusted modules and all environment extensions.
@@ -93,8 +141,10 @@ def run : IO Unit := do
   initSearchPath (← findSysroot)
   let env ← importModules #[{ module := `DecompilerBaseAcceptance }] {}
     (trustLevel := 0) (loadExts := false)
+  auditStoredOutput env
   audit env `DecompilerBaseAcceptance.default_entry defaultType
   audit env `DecompilerBaseAcceptance.all_modes allModesType
+  audit env `DecompilerBaseAcceptance.actual_execution executionType
 
 end TrustedProofAudit
 

@@ -7,25 +7,29 @@ import subprocess
 import tempfile
 import unittest
 
-from verify_candidate import BASE_PACKAGE, BASE_URL, Rejected, preflight, snapshot
+from verify_candidate import BASE_PACKAGE, BASE_URL, EVM_URL, HIR_PACKAGE, HIR_URL, Rejected, preflight, snapshot
 
 
 BASE_REVISION = "b" * 40
 SEMANTICS_REVISION = "e" * 40
+HIR_REVISION = "a" * 40
 BASE_SOURCE = b"def frozenContract := True\n"
 
 
 def fixtures():
-    dependency = {"name": "evm_semantics", "url": "https://github.com/powdr-labs/evm-semantics",
+    dependency = {"name": "evm_semantics", "url": EVM_URL,
                   "rev": SEMANTICS_REVISION, "type": "git"}
+    hir = {"name": HIR_PACKAGE, "url": HIR_URL, "rev": HIR_REVISION, "type": "git"}
     base = {
         "lean-toolchain": b"leanprover/lean4:v4.33.0\n",
-        "lake-manifest.json": json.dumps({"packages": [dependency]}).encode(),
+        "lake-manifest.json": json.dumps({"packages": [dependency, hir]}).encode(),
         "DecompilerBase/Semantics.lean": BASE_SOURCE,
-        "provenance.json": json.dumps({"files": [{
-            "original": "Decompiler/Semantics.lean", "extracted": "DecompilerBase/Semantics.lean",
-            "extracted_sha256": hashlib.sha256(BASE_SOURCE).hexdigest(),
-        }]}).encode(),
+        "provenance.json": json.dumps({"schema_version": 2, "files": [{
+            "path": "DecompilerBase/Semantics.lean", "sha256": hashlib.sha256(BASE_SOURCE).hexdigest(),
+        }], "compatibility_shims": [
+            {"path": "Decompiler/Observation.lean", "module": "DecompilerBase.Observation"},
+            {"path": "Decompiler/IR/Run.lean", "module": "EvmIR.IR.Run"},
+        ]}).encode(),
     }
     candidate = {
         "lean-toolchain": base["lean-toolchain"],
@@ -33,11 +37,11 @@ def fixtures():
             'name = "lean_evm_decompiler"\n[[require]]\n'
             f'name = "{BASE_PACKAGE}"\ngit = "{BASE_URL}"\nrev = "{BASE_REVISION}"\n'
         ).encode(),
-        "lake-manifest.json": json.dumps({"packages": [dependency, {
+        "lake-manifest.json": json.dumps({"packages": [dependency, hir, {
             "name": BASE_PACKAGE, "url": BASE_URL, "rev": BASE_REVISION, "type": "git",
         }]}).encode(),
-        "Decompiler/Semantics.lean": b"import DecompilerBase.Semantics\n",
-        "Decompiler/Pass.lean": b"import DecompilerBase.Pass\n",
+        "Decompiler/Observation.lean": b"import DecompilerBase.Observation\n",
+        "Decompiler/IR/Run.lean": b"import EvmIR.IR.Run\n",
     }
     return base, candidate
 
@@ -54,7 +58,7 @@ class VerificationPolicyTests(unittest.TestCase):
         preflight(self.base, self.candidate, BASE_REVISION)
 
     def test_legacy_semantics_cannot_be_redefined(self):
-        self.candidate["Decompiler/Semantics.lean"] += b"def weakened := True\n"
+        self.candidate["Decompiler/Observation.lean"] += b"def weakened := True\n"
         self.reject("import-only compatibility shim")
 
     def test_import_path_cannot_shadow_base(self):
@@ -64,6 +68,18 @@ class VerificationPolicyTests(unittest.TestCase):
     def test_standard_library_shadow_is_rejected(self):
         self.candidate["Lean/Util/CollectAxioms.lean"] = b"def collectAxioms := []\n"
         self.reject("shadows a trusted module root")
+
+    def test_hir_module_shadow_is_rejected(self):
+        self.candidate["EvmIR/Semantics.lean"] = b"def Allows := True\n"
+        self.reject("shadows a trusted module root")
+
+    def test_hir_legacy_interpreter_cannot_be_redefined(self):
+        self.candidate["Decompiler/IR/Run.lean"] += b"def replacement := True\n"
+        self.reject("import-only compatibility shim")
+
+    def test_analysis_implementation_is_editable(self):
+        self.candidate["Decompiler/Memory/ValueFlow.lean"] = b"def analysisBudget := 32\n"
+        preflight(self.base, self.candidate, BASE_REVISION)
 
     def test_noncanonical_module_path_is_rejected(self):
         self.candidate["./DecompilerBase/Contract.lean"] = b"def weakened := True\n"
@@ -93,6 +109,32 @@ class VerificationPolicyTests(unittest.TestCase):
         self.candidate["lake-manifest.json"] = self.candidate["lake-manifest.json"].replace(BASE_REVISION.encode(), b"0" * 40)
         self.reject("manifest changed dependency")
 
+    def test_manifest_hir_revision_cannot_change(self):
+        self.candidate["lake-manifest.json"] = self.candidate["lake-manifest.json"].replace(HIR_REVISION.encode(), b"0" * 40)
+        self.reject("manifest changed dependency")
+
+    def test_direct_hir_override_is_rejected(self):
+        self.candidate["lakefile.toml"] += (
+            f'\n[[require]]\nname = "{HIR_PACKAGE}"\ngit = "{HIR_URL}"\nrev = "main"\n'
+        ).encode()
+        self.reject("dependency pin")
+
+    def test_hir_repository_cannot_change(self):
+        self.candidate["lake-manifest.json"] = self.candidate["lake-manifest.json"].replace(
+            HIR_URL.encode(), b"https://github.com/candidate/redefined-ir")
+        self.reject("manifest changed dependency")
+
+    def test_model_fork_cannot_be_swapped(self):
+        self.candidate["lake-manifest.json"] = self.candidate["lake-manifest.json"].replace(
+            EVM_URL.encode(), b"https://github.com/powdr-labs/evm-semantics")
+        self.reject("manifest changed dependency")
+
+    def test_base_must_pin_the_hir_dependency(self):
+        manifest = json.loads(self.base["lake-manifest.json"])
+        manifest["packages"] = [p for p in manifest["packages"] if p["name"] != HIR_PACKAGE]
+        self.base["lake-manifest.json"] = json.dumps(manifest).encode()
+        self.reject("pin the independent HIR")
+
     def test_new_dependency_cannot_enter_the_trusted_closure(self):
         manifest = json.loads(self.candidate["lake-manifest.json"])
         manifest["packages"].append({"name": "custom_native_backend", "type": "path", "dir": "evil"})
@@ -121,7 +163,7 @@ class VerificationPolicyTests(unittest.TestCase):
 
     def test_modified_base_provenance_is_rejected(self):
         self.base["DecompilerBase/Semantics.lean"] += b"def weakened := True\n"
-        self.reject("base extraction provenance mismatch")
+        self.reject("base boundary provenance mismatch")
 
     def test_only_requested_git_commit_is_read(self):
         with tempfile.TemporaryDirectory() as directory:

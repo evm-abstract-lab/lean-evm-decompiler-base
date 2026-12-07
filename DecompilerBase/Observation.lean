@@ -1,5 +1,5 @@
 import DecompilerBase.Osaka
-import DecompilerBase.Invocation
+import EvmIR.Invocation
 
 namespace Decompiler
 

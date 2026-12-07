@@ -1,3 +1,7 @@
+> Historical record: this documents the preceding call-window compatibility proposal.
+> The current four-repository migration supersedes its whole-closure package boundary;
+> see [FourRepositoryBoundary.md](FourRepositoryBoundary.md).
+
 # call-memory-windows 兼容迁移
 
 ## 来源与升级原因

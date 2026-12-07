@@ -16,11 +16,12 @@ private def check (name : _root_.Lean.Name) : _root_.Lean.Elab.Command.CommandEl
   unless _root_.Array.all dependencies approved do
     _root_.Lean.throwError "unapproved axioms in {name}: {dependencies}"
 
-/-- The trusted audit chooses both target names itself. Its references, monad
+/-- The trusted audit chooses all target names itself. Its references, monad
     instances, equality, and error reporting are compiled before the candidate.
     The acceptance file calls this fixed function with no candidate arguments. -/
 def checkAcceptance : _root_.Lean.Elab.Command.CommandElabM Unit := do
   check `DecompilerBaseAcceptance.all_modes
   check `DecompilerBaseAcceptance.default_entry
+  check `DecompilerBaseAcceptance.actual_execution
 
 end DecompilerBase.Audit
