@@ -63,6 +63,7 @@ namespace DecompilerBaseAcceptance
 theorem all_modes : True := True.intro
 theorem default_entry : True := True.intro
 theorem actual_execution : True := True.intro
+theorem formal_text : True := True.intro
 end DecompilerBaseAcceptance
 run_cmd _root_.DecompilerBase.Audit.checkAcceptance
 """
@@ -71,10 +72,12 @@ run_cmd _root_.DecompilerBase.Audit.checkAcceptance
     # Correct IR proofs alone are insufficient: the actual runtime statement
     # must also match the fixed transition constants and reference program.
     runtime_start = template.index("/-- Bind the optimized executor")
-    audit_start = template.index("run_cmd", runtime_start)
+    formal_start = template.index("theorem formal_text", runtime_start)
+    audit_start = template.index("run_cmd", formal_start)
+    wrong_text = template[:formal_start] + "theorem formal_text : True := True.intro\n\n" + template[audit_start:]
     wrong_runtime = (template[:runtime_start]
                      + "theorem actual_execution : True := True.intro\n\n"
-                     + template[audit_start:])
+                     + template[formal_start:])
     computed_sidecar = """import DecompilerBase.Contract
 namespace Decompiler
 structure Program where
@@ -93,6 +96,7 @@ end Decompiler
     cases = [
         ("external_positive", template, None, True, ""),
         ("external_wrong_statement", wrong_type, None, False, "theorem type does not match fixed contract"),
+        ("external_wrong_formal_statement", wrong_text, None, False, "theorem type does not match fixed contract"),
         ("external_wrong_runtime_statement", wrong_runtime, None, False, "theorem type does not match fixed contract"),
         ("external_computed_ir_sidecar", computed_sidecar, None, False, "stored first projection"),
         ("external_wrong_output_field", wrong_field, None, False, "stored first projection"),

@@ -11,7 +11,7 @@
   "files": [
     {
       "path": "DecompilerBase/Audit.lean",
-      "sha256": "7525c82c0823ae1864118e315574b8bdcd30ebb2650263ca5ec9a47442905b12"
+      "sha256": "5c092e447864cf781c145a0e7dfa1c7425753d696952de0daf41583536a0325c"
     },
     {
       "path": "DecompilerBase/Contract.lean",
@@ -39,15 +39,35 @@
     },
     {
       "path": "DecompilerBase.lean",
-      "sha256": "2b0f3e6180d20948e30885068cf72e21731c44c19008ead8f463c3626a0d2524"
+      "sha256": "98670a13ace2ff8e6fd75b809eaaea182aa845faf60a67c97c9957e14e3c5bdf"
     },
     {
       "path": "VerificationAudit.lean",
-      "sha256": "2d6a748ce1f01b4d1500a61c11991dac1719be953387ef4cbbe9137555ee2b1e"
+      "sha256": "ec0c263c8e8b14646f95a28cc66f178cdd5972974ea21b3b667511878db90425"
     },
     {
       "path": "verification/Acceptance.lean",
-      "sha256": "b18dbad24dd7b2c7746fc9720b2b0693fa6f89e8f9fc915ca1606586b85d0eef"
+      "sha256": "1f82e2ae8f8bddc28a3858a2c2022e567ca5191cca4c0f7c461520ac29bf6841"
+    },
+    {
+      "path": "DecompilerBase/Formal/Behavior.lean",
+      "sha256": "59a3fcc58b8df369f89a9a17fc722c44624f59527483919be03df2346a559f84"
+    },
+    {
+      "path": "DecompilerBase/Formal/Contract.lean",
+      "sha256": "6bc14b1c981f2c1bc719f334eb0d07d6b246d1b27852e3d93993f3a807a4c9cb"
+    },
+    {
+      "path": "DecompilerBase/Formal/Derive.lean",
+      "sha256": "8db8981561d80dff9afcf1f1d6b240a9ddf709a101a6ef4f60e1084d86b2a281"
+    },
+    {
+      "path": "DecompilerBase/Formal/Effects.lean",
+      "sha256": "5e410271211302d28ae4b0b701b6301786f977691acfa57099269ff4cf745bba"
+    },
+    {
+      "path": "DecompilerBase/Formal/Step.lean",
+      "sha256": "18422a17e8133cb9f3da60308fd8c1fddad9ca91a2319c933823ec26e478362e"
     }
   ],
   "compatibility_shims": [
@@ -177,5 +197,7 @@
       "original_sha256": "b22ad2c4984f41a45eb0d462068e54106cd32262753c6d1952eee506dea96f37"
     }
   ],
-  "legacy_extraction_record": "migration/legacy-extraction.json"
+  "legacy_extraction_record": "migration/legacy-extraction.json",
+  "formal_language": "https://github.com/evm-abstract-lab/lean-evm-lang",
+  "formal_fragment": "Osaka message entry; closed bytes, ordered local resource checkpoints and exact finite exits."
 }

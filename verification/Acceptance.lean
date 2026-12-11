@@ -2,6 +2,7 @@
 -- been imported into a fresh workspace. The candidate cannot select its target.
 import Decompiler.Soundness
 import Decompiler.Contract
+import Decompiler.Formal
 import DecompilerBase.Contract
 import DecompilerBase.Audit
 
@@ -51,6 +52,12 @@ theorem actual_execution (source : _root_.ByteArray)
   ⟨(_root_.Decompiler.decompile_admitted source passes strategy memoryContexts).1,
     (_root_.Decompiler.decompile_admitted source passes strategy memoryContexts).2,
     _root_.Decompiler.decompile_execution_correct source passes strategy memoryContexts entry⟩
+
+theorem formal_text :
+    _root_.DecompilerBase.Formal.GeneratorCorrect _root_.Decompiler.Formal.generate (fun src =>
+      (_root_.Decompiler.decompile _root_.Decompiler.fullTrace src
+        _root_.List.nil _root_.Decompiler.Structure.Strategy.dispatcher _root_.Option.none).toHIR) :=
+  _root_.Decompiler.Formal.generate_correct
 
 run_cmd _root_.DecompilerBase.Audit.checkAcceptance
 

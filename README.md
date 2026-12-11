@@ -137,3 +137,13 @@ reference EVM model, and trusted verification environment remain assumptions.
 
 The upstream decompiler baseline had no repository license file. This migration
 adds no new license grant; source provenance remains recorded.
+
+## Certified final text
+
+The additional contract in `DecompilerBase.Formal.Contract` checks the complete canonical document for an Osaka message invocation. It preserves the existing HIR and optimized-execution acceptance obligations. The separately pinned [language](https://github.com/evm-abstract-lab/lean-evm-lang) interprets its own text with only entry gas, calldata, address and precompile configuration.
+
+On successful recovery, `check_sound` relates the actual input bytes to the printed text at every gas checkpoint for every invocation. `ExactRun.complete_iff`, `prefix_iff` and `no_infinite` establish complete and partial trace equality and termination. The local steps preserve accounts, accrued effects, environment and suspended callers. The opcode check also excludes unobserved state accesses or external calls. Configured protocol precompiles at entry retain their separate frame semantics.
+
+Version 1 accepts straight-line PUSH, POP, MSTORE, MSTORE8 and an explicit final STOP, RETURN or REVERT. It limits analysis to 4096 instructions, constant writes ending within 4096 bytes and returned slices of at most 4096 bytes. These compiler bounds cause a diagnosed high-level rejection. The semantic gas and offset domains remain unrestricted. Empty input, an incomplete PUSH, trailing bytes and other unsupported instructions retain the independently certified HIR in the public delivery.
+
+The verifier additionally checks the candidate's public `Decompiler.Formal.generate` against the actual default full-trace HIR and the fixed producer. Both successful documents and failures are bound to that entry. The previous base continues to define the old three-theorem acceptance process for candidates pinned to it.
