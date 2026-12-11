@@ -63,6 +63,11 @@ theorem formal_wire :
     _root_.DecompilerBase.Formal.WireCorrect _root_.Decompiler.Formal.generate _root_.Decompiler.Formal.artifact :=
   _root_.Decompiler.Formal.artifact_correct
 
+theorem expression_wire :
+    _root_.DecompilerBase.Formal.ExpressionWireCorrect _root_.Decompiler.Formal.expressionText
+      _root_.Decompiler.Formal.artifact :=
+  _root_.Decompiler.Formal.expression_wire_correct
+
 run_cmd _root_.DecompilerBase.Audit.checkAcceptance
 
 end DecompilerBaseAcceptance

@@ -154,6 +154,9 @@ def run : IO Unit := do
   audit env `DecompilerBaseAcceptance.formal_wire
     (mkApp2 (mkConst `DecompilerBase.Formal.WireCorrect) (mkConst `Decompiler.Formal.generate)
       (mkConst `Decompiler.Formal.artifact))
+  audit env `DecompilerBaseAcceptance.expression_wire
+    (mkApp2 (mkConst `DecompilerBase.Formal.ExpressionWireCorrect) (mkConst `Decompiler.Formal.expressionText)
+      (mkConst `Decompiler.Formal.artifact))
 
 end TrustedProofAudit
 

@@ -15,8 +15,10 @@ def mark (s : State) : EvmLang.Mark := ⟨s.gasAvailable,s.halt,s.hReturn⟩
     events. Check the attempted opcode too: an idempotent write or a failed
     access cannot disappear merely because the before/after worlds agree. -/
 def localOp : Operation → Bool
-  | .Push _ | .StopArith .STOP | .StackMemFlow .POP | .StackMemFlow .MSTORE
-  | .StackMemFlow .MSTORE8 | .System .RETURN | .System .REVERT => true
+  | .Push _ | .Dup _ | .Swap _ | .StopArith _ | .CompBit _ | .Keccak .KECCAK256
+  | .StackMemFlow .POP | .StackMemFlow .MLOAD | .StackMemFlow .MSTORE
+  | .StackMemFlow .MSTORE8 | .StackMemFlow .MSIZE | .StackMemFlow .MCOPY
+  | .StackMemFlow .PC | .StackMemFlow .JUMPDEST | .System .RETURN | .System .REVERT => true
   | _ => false
 
 def noInteraction (s : State) : Bool :=

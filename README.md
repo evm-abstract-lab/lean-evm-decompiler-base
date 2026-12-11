@@ -144,6 +144,60 @@ The additional contract in `DecompilerBase.Formal.Contract` checks the complete 
 
 On successful recovery, `check_sound` relates the actual input bytes to the printed text at every gas checkpoint for every invocation. `ExactRun.complete_iff`, `prefix_iff` and `no_infinite` establish complete and partial trace equality and termination. The local steps preserve accounts, accrued effects, environment and suspended callers. The opcode check also excludes unobserved state accesses or external calls. Configured protocol precompiles at entry retain their separate frame semantics.
 
-Version 1 accepts straight-line PUSH, POP, MSTORE, MSTORE8 and an explicit final STOP, RETURN or REVERT. It limits analysis to 4096 instructions, constant writes ending within 4096 bytes and returned slices of at most 4096 bytes. These compiler bounds cause a diagnosed high-level rejection. The semantic gas and offset domains remain unrestricted. Empty input, an incomplete PUSH, trailing bytes and other unsupported instructions retain the independently certified HIR in the public delivery.
+Version 1 accepts closed, straight-line calculations ending in an explicit
+STOP, RETURN or REVERT. The checker derives each result by following the pinned
+Osaka instruction semantics. It folds the bytes of constant returns and
+reversions while retaining the separate gas checks of the original instructions.
+
+| Operations | Certificate obligations |
+| --- | --- |
+| PUSH0–PUSH32, POP, DUP1–DUP16, SWAP1–SWAP16, PC, JUMPDEST | Complete physical instructions, valid stack access, the 1024-item capacity check and linear instruction boundaries. |
+| Arithmetic from ADD through SIGNEXTEND, including SDIV, SMOD, ADDMOD, MULMOD and EXP | Exact 256-bit operations from the reference model and EXP's dynamic exponent-byte charge. |
+| Comparisons and bitwise operations from LT through CLZ | Signed and unsigned cases, shift order, zero and out-of-range behavior from the pinned model. |
+| MLOAD, MSTORE, MSTORE8, MSIZE | Zero-padded reads, big-endian values, and the active-memory high-water mark including read expansion. |
+| KECCAK256, MCOPY | Expansion plus per-word charging. MCOPY reads the entire source snapshot before writing, including for overlapping ranges. |
+
+Analysis rejects programs exceeding 4,096 instructions, constant nonempty
+writes ending after byte 4,096, or hashes and returned slices over 4,096
+bytes. Zero-size copies do not expand memory, even at a maximal offset.
+Reads use the reference model's clamped physical start and zero-padding, so
+large read offsets require no allocation up to the offset. The compiler
+bounds do not restrict semantic gas or offset domains. Empty input, an
+incomplete PUSH, trailing bytes, control transfers, storage, external calls
+and other unsupported effects retain a diagnosed high-level failure and the
+independently certified HIR in the public delivery.
+
+The direct instruction-to-checkpoint mapping has its own theorem.
+`check_located` ties the certificate to the supplied byte image and the
+program obtained by parsing the actual text. `Located` witnesses the decoded
+operation, evaluated cost, and successor for each syntax row. Its
+`coverage` theorem gives one row per static program step and gap-free,
+non-overlapping coverage from byte zero to the end of the image.
+`Covers.physical` checks each row's opcode byte, complete immediate width,
+and exclusive end bound. Static coverage does not mean every opcode executes
+on a failed gas prefix or a precompile entry. Auxiliary value dependencies
+and browser selections require separate validation.
 
 The verifier additionally checks the candidate's public `Decompiler.Formal.generate` against the actual default full-trace HIR and the fixed producer. A separate kernel-audited theorem binds the source, exact text and certified/fallback status of the actual exported JSON to that entry. The previous base continues to define the old three-theorem acceptance process for candidates pinned to it.
+
+### Expression documents and the additional acceptance target
+
+`DecompilerBase.Formal.Expression` binds a second, optional document to
+the same source. `checkExpression` parses the entire version 2 text and
+normalizes its closed expression in the independent language. It compares
+the result with the source-certified version 1 program, including each gas
+checkpoint. `checkExpression_sound` proves that every accepted document
+has an executable interpretation for every entry and satisfies `ExactRun`
+for every invocation. No input HIR, lookup table or replay of bytecode is
+available to the language interpreter.
+
+For example, an expression returning `pack_bytes<uint8>((3 + 2))` can
+normalize to one returning `0x05`. Dropping a charge, returning a different
+byte, or switching from return to revert is rejected. This checks the
+computed behavior, not the uniqueness or historical origin of an expression.
+
+The sixth acceptance target, `expression_wire`, fixes the actual optional
+field of the JSON value and the production renderer. Absence of an
+expression is distinct from a failed HIR proof. The existing HIR, executor,
+typed-output and version 1 wire obligations still apply. Native I/O, UI
+rendering and auxiliary provenance remain integration boundaries.

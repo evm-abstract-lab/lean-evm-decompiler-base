@@ -45,6 +45,22 @@ theorem check_sound {source out} (ok : check source out = true) : FinalTextCorre
     subst out
     exact p.correct
 
+/-- Direct instruction provenance is checked against the supplied source and
+    the actual parsed text. Costs and effects are tied to each decoded site.
+    This theorem makes no assertion about auxiliary visual dependencies. -/
+theorem check_located {source out} (ok : check source out = true) :
+    out.certificate.source = source ∧
+    ∃ program, EvmLang.parseWhole out.text = some program ∧
+      Located source {} program out.certificate.rows ∧
+      Covers source 0 out.certificate.rows ∧ out.certificate.rows.length = program.steps := by
+  unfold check at ok
+  split at ok
+  · contradiction
+  · rename_i p _
+    have same := of_decide_eq_true ok
+    subst out
+    exact ⟨rfl,p.program,EvmLang.parse_printLocated _,p.located,p.located.coverage⟩
+
 theorem produced_checked {src out} (h : produce src = .ok out) : check src out = true := by
   unfold produce at h
   unfold check

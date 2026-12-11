@@ -16,9 +16,67 @@ structure Failure where
   reason : String
   deriving Repr, DecidableEq
 
+/-- A direct source range contains a real opcode byte and its entire physical
+    PUSH payload. No virtual zero padding can appear as a source byte. -/
+def Row.Physical (row : Row) (src : ByteArray) : Prop :=
+  ∃ byte : UInt8, src[row.pc]? = some byte ∧ row.opcode = byte.toNat ∧
+    row.width = 1 + pushWidth byte ∧ row.pc + row.width ≤ src.size
+
+def Site.row {src k} (site : Site src k) (cost : Nat) : Row :=
+  ⟨k.pc.toNat,site.width,site.byte.toNat,cost⟩
+
+theorem Site.row_physical {src k} (site : Site src k) (cost : Nat) :
+    (site.row cost).Physical src := by
+  refine ⟨site.byte,site.physical,rfl,rfl,?_⟩
+  obtain ⟨inside,_⟩ := getElem?_eq_some_iff.mp site.physical
+  have full := site.complete
+  change k.pc.toNat + (1 + pushWidth site.byte) ≤ src.size
+  omega
+
+/-- Physical intervals partition the entire suffix starting at the supplied
+    byte position. In particular the next row starts exactly at the previous
+    end, and the final end is the size of the source image. -/
+def Covers (src : ByteArray) : Nat → List Row → Prop
+  | pos, [] => pos = src.size
+  | pos, row::rest =>
+    row.pc = pos ∧ row.Physical src ∧ Covers src (row.pc + row.width) rest
+
+/-- Bind each static syntax row to its decoded source site and its calculated
+    cost. Static coverage does not imply that all sites execute for every gas
+    budget, nor that a given data-dependency set is minimal. -/
+inductive Located (src : ByteArray) : Local → EvmLang.Program → List Row → Prop where
+  | more {k next cost tail rows} (site : Site src k)
+      (effect : effect? k site.imm site.op = some ⟨cost,.more next⟩)
+      (adjacent : next.pc.toNat = k.pc.toNat + site.width)
+      (rest : Located src next tail rows) :
+      Located src k (.charge cost tail) (site.row cost::rows)
+  | last {k next cost out} (site : Site src k)
+      (effect : effect? k site.imm site.op = some ⟨cost,.exit next out⟩)
+      (endOfImage : k.pc.toNat + site.width = src.size) :
+      Located src k (.finish cost out) [site.row cost]
+
+theorem Located.coverage {src k p rows} (h : Located src k p rows) :
+    Covers src k.pc.toNat rows ∧ rows.length = p.steps := by
+  induction h with
+  | more site _ adjacent _ ih =>
+    exact ⟨⟨rfl,site.row_physical _,adjacent ▸ ih.1⟩,congrArg Nat.succ ih.2⟩
+  | last site _ last => exact ⟨⟨rfl,site.row_physical _,last⟩,rfl⟩
+
+/-- Every row retrieved by index or membership refers to actual bytes, even
+    when a consumer inspects it without walking the rest of the certificate. -/
+theorem Covers.physical {src pc rows} (h : Covers src pc rows) {row : Row} (mem : row ∈ rows) :
+    row.Physical src := by
+  induction rows generalizing pc with
+  | nil => contradiction
+  | cons first rest ih =>
+    rcases List.mem_cons.mp mem with rfl | later
+    · exact h.2.1
+    · exact ih h.2.2 later
+
 structure Checked (src : ByteArray) (k : Local) where
   program : EvmLang.Program
   rows : List Row
+  located : Located src k program rows
   sound : ∀ inv gas, ordinary inv → ExactRun (k.frame src inv gas) (program.ordinary gas)
 
 private theorem worldFrame (k n : Local) (src : ByteArray) (inv : Invocation) (g h : Nat) :
@@ -54,30 +112,36 @@ def derive (src : ByteArray) (k : Local) : Nat → Except Failure (Checked src k
     | none => throw ⟨pc,if k.stack.length < site.op.operation.popArity then "operand stack underflow"
                         else "constant memory exceeds materialization limit"⟩
     | some ⟨cost,change⟩ =>
-      let row : Row := ⟨pc,site.width,site.byte.toNat,cost⟩
+      let row := site.row cost
       match form : change with
       | .more next =>
-        unless next.pc.toNat == pc+site.width do throw ⟨pc,"nonlinear instruction boundary"⟩
-        let tail ← derive src next fuel
-        return ⟨.charge cost tail.program,row::tail.rows,fun inv gas normal => by
-          have step := (site.step inv gas normal).trans (effect_correct k src inv gas _ _ _ found)
-          have quiet := site.quiet inv gas
-          by_cases pays : cost ≤ gas
-          · simp only [Effect.apply,if_pos pays,form] at step
-            simp only [EvmLang.Program.ordinary,if_pos pays]
-            exact ExactRun.cons rfl quiet step (worldFrame ..) rfl (tail.sound inv _ normal)
-          · simp only [Effect.apply,if_neg pays] at step
-            simpa only [EvmLang.Program.ordinary,if_neg pays] using exhausted k src inv gas quiet step⟩
+        if adjacent : next.pc.toNat = pc+site.width then
+          let tail ← derive src next fuel
+          return ⟨.charge cost tail.program,row::tail.rows,
+            .more site (by rw [form] at found; exact found) adjacent tail.located,
+            fun inv gas normal => by
+              have step := (site.step inv gas normal).trans (effect_correct k src inv gas _ _ _ found)
+              have quiet := site.quiet inv gas
+              by_cases pays : cost ≤ gas
+              · simp only [Effect.apply,if_pos pays,form] at step
+                simp only [EvmLang.Program.ordinary,if_pos pays]
+                exact ExactRun.cons rfl quiet step (worldFrame ..) rfl (tail.sound inv _ normal)
+              · simp only [Effect.apply,if_neg pays] at step
+                simpa only [EvmLang.Program.ordinary,if_neg pays] using exhausted k src inv gas quiet step⟩
+        else throw ⟨pc,"nonlinear instruction boundary"⟩
       | .exit next out =>
-        unless pc+site.width == src.size do throw ⟨pc,"unmapped bytes after terminal instruction"⟩
-        return ⟨.finish cost out,[row],fun inv gas normal => by
-          have step := (site.step inv gas normal).trans (effect_correct k src inv gas _ _ _ found)
-          have quiet := site.quiet inv gas
-          by_cases pays : cost ≤ gas
-          · simp only [Effect.apply,if_pos pays,form] at step
-            simpa only [EvmLang.Program.ordinary,if_pos pays] using endFrame k next src inv gas _ out quiet step
-          · simp only [Effect.apply,if_neg pays] at step
-            simpa only [EvmLang.Program.ordinary,if_neg pays] using exhausted k src inv gas quiet step⟩
+        if last : pc+site.width = src.size then
+          return ⟨.finish cost out,[row],
+            .last (next := next) site (by rw [form] at found; exact found) last,
+            fun inv gas normal => by
+              have step := (site.step inv gas normal).trans (effect_correct k src inv gas _ _ _ found)
+              have quiet := site.quiet inv gas
+              by_cases pays : cost ≤ gas
+              · simp only [Effect.apply,if_pos pays,form] at step
+                simpa only [EvmLang.Program.ordinary,if_pos pays] using endFrame k next src inv gas _ out quiet step
+              · simp only [Effect.apply,if_neg pays] at step
+                simpa only [EvmLang.Program.ordinary,if_neg pays] using exhausted k src inv gas quiet step⟩
+        else throw ⟨pc,"unmapped bytes after terminal instruction"⟩
 
 private theorem prePad (s t : State)
     (active : Precompile.isPrecompileWithConfig s.executionEnv.precompileConfig s.fork s.executionEnv.codeAddr = true) :
