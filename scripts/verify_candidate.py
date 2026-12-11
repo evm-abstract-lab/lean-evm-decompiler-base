@@ -276,7 +276,7 @@ def main() -> int:
         "status": "accepted", "base_revision": args.base_revision,
         "candidate_revision": args.candidate_revision,
         "toolchain": base["lean-toolchain"].decode().strip(),
-        "theorems": [f"{MODULE}.all_modes", f"{MODULE}.default_entry", f"{MODULE}.actual_execution", f"{MODULE}.formal_text"],
+        "theorems": [f"{MODULE}.all_modes", f"{MODULE}.default_entry", f"{MODULE}.actual_execution", f"{MODULE}.formal_text", f"{MODULE}.formal_wire"],
         "semantic_dependencies": {
             name: {"url": package["url"], "revision": package["rev"]}
             for name, package in trusted_dependencies(base).items()

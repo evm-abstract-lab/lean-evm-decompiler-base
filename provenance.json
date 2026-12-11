@@ -11,7 +11,7 @@
   "files": [
     {
       "path": "DecompilerBase/Audit.lean",
-      "sha256": "5c092e447864cf781c145a0e7dfa1c7425753d696952de0daf41583536a0325c"
+      "sha256": "6481faf6af5f79c2eb5dd52e1835d41b607428bd1d3a8436e16ba56b82634c7e"
     },
     {
       "path": "DecompilerBase/Contract.lean",
@@ -43,11 +43,11 @@
     },
     {
       "path": "VerificationAudit.lean",
-      "sha256": "ec0c263c8e8b14646f95a28cc66f178cdd5972974ea21b3b667511878db90425"
+      "sha256": "55c21f70633771a544228dcc0e674778ee6ba18176633a9ced8a5af2c176b262"
     },
     {
       "path": "verification/Acceptance.lean",
-      "sha256": "1f82e2ae8f8bddc28a3858a2c2022e567ca5191cca4c0f7c461520ac29bf6841"
+      "sha256": "28f30b37548f34470d676297a5303ef846a32fa84a4786925f65b5fd8a4cc415"
     },
     {
       "path": "DecompilerBase/Formal/Behavior.lean",
@@ -55,7 +55,7 @@
     },
     {
       "path": "DecompilerBase/Formal/Contract.lean",
-      "sha256": "6bc14b1c981f2c1bc719f334eb0d07d6b246d1b27852e3d93993f3a807a4c9cb"
+      "sha256": "5e99fe8c1ab1515e9669791b18722c9a78dafdddf7a16665284941a91a0e48af"
     },
     {
       "path": "DecompilerBase/Formal/Derive.lean",

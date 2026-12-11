@@ -2,7 +2,7 @@
 -- been imported into a fresh workspace. The candidate cannot select its target.
 import Decompiler.Soundness
 import Decompiler.Contract
-import Decompiler.Formal
+import Decompiler.Formal.Artifact
 import DecompilerBase.Contract
 import DecompilerBase.Audit
 
@@ -58,6 +58,10 @@ theorem formal_text :
       (_root_.Decompiler.decompile _root_.Decompiler.fullTrace src
         _root_.List.nil _root_.Decompiler.Structure.Strategy.dispatcher _root_.Option.none).toHIR) :=
   _root_.Decompiler.Formal.generate_correct
+
+theorem formal_wire :
+    _root_.DecompilerBase.Formal.WireCorrect _root_.Decompiler.Formal.generate _root_.Decompiler.Formal.artifact :=
+  _root_.Decompiler.Formal.artifact_correct
 
 run_cmd _root_.DecompilerBase.Audit.checkAcceptance
 

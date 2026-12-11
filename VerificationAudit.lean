@@ -151,6 +151,9 @@ def run : IO Unit := do
         (mkConst `Decompiler.Structure.Strategy.dispatcher) (mkApp (mkConst ``Option.none [Level.zero]) (mkConst ``Nat)))) .default
   audit env `DecompilerBaseAcceptance.formal_text
     (mkApp2 (mkConst `DecompilerBase.Formal.GeneratorCorrect) (mkConst `Decompiler.Formal.generate) actualHIR)
+  audit env `DecompilerBaseAcceptance.formal_wire
+    (mkApp2 (mkConst `DecompilerBase.Formal.WireCorrect) (mkConst `Decompiler.Formal.generate)
+      (mkConst `Decompiler.Formal.artifact))
 
 end TrustedProofAudit
 

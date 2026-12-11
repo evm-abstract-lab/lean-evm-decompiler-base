@@ -1,5 +1,7 @@
 import DecompilerBase.Formal.Derive
 import DecompilerBase.Contract
+import Lean.Data.Json
+import EvmSemantics.Data.Hex
 
 namespace DecompilerBase.Formal
 
@@ -62,6 +64,18 @@ def GeneratorCorrect (generate : ByteArray → Delivery) (actualHIR : ByteArray 
   ∀ src, (generate src).hir = actualHIR src ∧ HIR.SoundFor fullTrace src (generate src).hir ∧
     (generate src).high = produce src ∧
     ∀ out, (generate src).high = .ok out → check src out = true ∧ FinalTextCorrect src out.text
+
+/-- The external envelope carries the same input and outcome as the public
+    typed delivery. A rejected program cannot appear as a certified document. -/
+def WireCorrect (generate : ByteArray → Delivery) (emit : ByteArray → Lean.Json) : Prop :=
+  ∀ src, let document := emit src
+    let formal := document.getObjValD "formal"
+    document.getObjValD "source" = .str ("0x" ++ EvmSemantics.Hex.bytesToHex src) ∧
+    match (generate src).high with
+    | .ok out => formal.getObjValD "status" = .str "certified" ∧
+        formal.getObjValD "text" = .str out.text ∧ FinalTextCorrect src out.text
+    | .error err => formal.getObjValD "status" = .str "hir-only" ∧
+        formal.getObjValD "pc" = Lean.toJson err.pc ∧ formal.getObjValD "reason" = .str err.reason
 
 theorem decompile_sound (generate : ByteArray → Delivery) (actualHIR : ByteArray → HIR.Program)
     (hir : ∀ src, (generate src).hir = actualHIR src)
