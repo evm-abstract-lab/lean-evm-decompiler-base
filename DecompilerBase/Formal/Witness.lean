@@ -1,9 +1,9 @@
 import DecompilerBase.Formal.Structured
-import DecompilerBase.Formal.Contract
+import DecompilerBase.Formal.Derive
 
 /-!
 A family of concrete structured certificates independent of any production
-algorithm. Every program admitted by the closed checkpoint contract has a
+algorithm. Every schedule admitted by the closed checkpoint contract has a
 structured presentation, for all inputs and all entry gas. No EVM bytecode,
 HIR or side interpreter is embedded in that presentation. Internal source
 steps are silent only after checking the original operation and the world.
@@ -12,12 +12,12 @@ namespace DecompilerBase.Structured.Witness
 open Decompiler EvmSemantics EVM EvmLang.High
 open DecompilerBase.Formal (ExactRun SameWorld mark noInteraction localOp entryOf)
 
-def markEvents (w : World) (m : EvmLang.Mark) : List Event :=
+def markEvents (w : World) (m : DecompilerBase.Formal.Mark) : List Event :=
   match m.halt with
   | .Running => []
   | _ => [.exit m.halt m.gas m.data w]
 
-private def traceEvents (w : World) (xs : List EvmLang.Mark) : List Event :=
+private def traceEvents (w : World) (xs : List DecompilerBase.Formal.Mark) : List Event :=
   xs.flatMap (markEvents w)
 
 private theorem quiet {s t : State} (h : localOp (s.decodedOp.getD (.System .INVALID)) = true) :
@@ -54,7 +54,7 @@ private theorem projected {s t : State} (live : s.isDone = false) (top : s.callS
     rw [if_neg (by decide)]
     exact congrArg (· ++ markEvents (snapshot s) (mark t)) (quiet (t := t) h)
 
-private theorem exact {s : State} {xs : List EvmLang.Mark} (h : ExactRun s xs)
+private theorem exact {s : State} {xs : List DecompilerBase.Formal.Mark} (h : ExactRun s xs)
     (top : s.callStack = []) :
     ∃ t, Steps reference xs.length s (traceEvents (snapshot s) xs) t ∧ t.isDone = true := by
   induction h with
@@ -68,22 +68,22 @@ private theorem exact {s : State} {xs : List EvmLang.Mark} (h : ExactRun s xs)
     refine ⟨t,Steps.cons (y := Osaka.next s) ?_ steps,done⟩
     simp only [reference, live, Bool.false_eq_true, if_false, projected live top same silent]
 
-private def fees : EvmLang.Program → List Fee
+private def fees : DecompilerBase.Formal.Schedule → List Fee
   | .charge c next => .fixed c :: fees next
   | .finish c _ => [.fixed c]
 
-private def terminal : EvmLang.Exit → Expr
+private def terminal : DecompilerBase.Formal.Outcome → Expr
   | .stop => .apply "stop" [] []
-  | .returned b => .apply "return" [] [.literal (.bytes b.eval)]
-  | .reverted b => .apply "revert" [] [.literal (.bytes b.eval)]
+  | .returned b => .apply "return" [] [.literal (.bytes b)]
+  | .reverted b => .apply "revert" [] [.literal (.bytes b)]
 
-def action : EvmLang.Program → EvmLang.Exit
+def action : DecompilerBase.Formal.Schedule → DecompilerBase.Formal.Outcome
   | .charge _ next => action next
   | .finish _ out => out
 
 /-- A single high-level expression with hidden per-occurrence checkpoints.
     Even the exit's own fee is kept, including a zero charge. -/
-def lift (p : EvmLang.Program) : Document :=
+def lift (p : DecompilerBase.Formal.Schedule) : Document :=
   ⟨[], .meter (fees p) (terminal (action p)), []⟩
 
 def atExpr (s : State) (e : Expr) : Machine := ⟨s,.eval e,[],[]⟩
@@ -94,7 +94,7 @@ private theorem silent {d : Document} {a b z : Machine} {es : List Event}
   obtain ⟨n,h⟩ := tail
   exact ⟨n+1,Steps.cons step h⟩
 
-private theorem ends (d : Document) (s : State) (exit : EvmLang.Exit)
+private theorem ends (d : Document) (s : State) (exit : DecompilerBase.Formal.Outcome)
     (live : s.halt = .Running) (top : s.callStack = []) :
     ∃ z, Segment (language d) (atExpr s (terminal exit))
       (markEvents (snapshot s) (exit.mark s.gasAvailable)) z ∧ z.done = true := by
@@ -115,9 +115,9 @@ private theorem ends (d : Document) (s : State) (exit : EvmLang.Exit)
         rfl
     · simp [Machine.done,t,State.isDone,State.isHalted,State.isRunning,top]
   | returned b =>
-    let t := {s with halt := HaltKind.Returned, hReturn := ByteArray.mk b.eval.toArray}
+    let t := {s with halt := HaltKind.Returned, hReturn := ByteArray.mk b.toArray}
     let target := Target.prim "return" []
-    let v := EvmLang.Scalar.bytes b.eval
+    let v := EvmLang.Scalar.bytes b
     refine ⟨⟨t,.values [],[],[]⟩,?_,?_⟩
     · apply silent (b := ⟨s,.args target [] [.literal v],[],[]⟩)
       · rw [atExpr,step]; rfl
@@ -135,9 +135,9 @@ private theorem ends (d : Document) (s : State) (exit : EvmLang.Exit)
       rfl
     · simp [Machine.done,t,State.isDone,State.isHalted,State.isRunning,top]
   | reverted b =>
-    let t := {s with halt := HaltKind.Reverted, hReturn := ByteArray.mk b.eval.toArray}
+    let t := {s with halt := HaltKind.Reverted, hReturn := ByteArray.mk b.toArray}
     let target := Target.prim "revert" []
-    let v := EvmLang.Scalar.bytes b.eval
+    let v := EvmLang.Scalar.bytes b
     refine ⟨⟨t,.values [],[],[]⟩,?_,?_⟩
     · apply silent (b := ⟨s,.args target [] [.literal v],[],[]⟩)
       · rw [atExpr,step]; rfl
@@ -173,7 +173,7 @@ private theorem fails (d : Document) (s : State) (live : s.halt = .Running)
     (top : s.callStack = []) (empty : s.hReturn = .empty)
     (cost : Nat) (fs : List Fee) (e : Expr) (no : ¬ cost ≤ s.gasAvailable) :
     ∃ z, Segment (language d) (atExpr s (.meter (.fixed cost :: fs) e))
-      (traceEvents (snapshot s) [EvmLang.outOfGas s.gasAvailable]) z ∧ z.done = true := by
+      (traceEvents (snapshot s) [DecompilerBase.Formal.outOfGas s.gasAvailable]) z ∧ z.done = true := by
   let t := {s with halt := HaltKind.Exception .OutOfGas}
   refine ⟨atExpr t (.meter fs e), ⟨0,Steps.one ?_⟩,?_⟩
   · have run : (atExpr s (.meter (.fixed cost :: fs) e)).done = false := by
@@ -183,21 +183,21 @@ private theorem fails (d : Document) (s : State) (live : s.halt = .Running)
     change some (atExpr (pay s cost s.activeWords.toNat) (.meter fs e),
       observeExit (pay s cost s.activeWords.toNat)) = _
     simp only [pay, if_neg no, observeExit, State.isDone, State.isHalted, State.isRunning,top]
-    simp [t,top,empty, traceEvents, markEvents, EvmLang.outOfGas, snapshot]
+    simp [t,top,empty, traceEvents, markEvents, DecompilerBase.Formal.outOfGas, snapshot]
   · simp [atExpr,Machine.done,t,State.isDone,State.isHalted,State.isRunning,top]
 
 /-- The inner expression can use arbitrary value computations. This
     contract requires them to produce the same events on *all* states
     after successful checkpoints. It adds no premise on entry gas. -/
-def Computes (body : Expr) (exit : EvmLang.Exit) : Prop :=
+def Computes (body : Expr) (exit : DecompilerBase.Formal.Outcome) : Prop :=
   ∀ (d : Document) (s : State), s.halt = .Running → s.callStack = [] →
     ∃ z, Segment (language d) (atExpr s body)
       (markEvents (snapshot s) (exit.mark s.gasAvailable)) z ∧ z.done = true
 
-def present (p : EvmLang.Program) (body : Expr) : Document :=
+def present (p : DecompilerBase.Formal.Schedule) (body : Expr) : Document :=
   ⟨[],.meter (fees p) body,[]⟩
 
-private theorem ordinary (d : Document) (p : EvmLang.Program) (s : State)
+private theorem ordinary (d : Document) (p : DecompilerBase.Formal.Schedule) (s : State)
     (body : Expr) (computes : Computes body (action p))
     (live : s.halt = .Running) (top : s.callStack = []) (empty : s.hReturn = .empty) :
     ∃ z, Segment (language d) (atExpr s (present p body).body)
@@ -207,15 +207,15 @@ private theorem ordinary (d : Document) (p : EvmLang.Program) (s : State)
     by_cases ok : cost ≤ s.gasAvailable
     · let t := {s with gasAvailable := s.gasAvailable-cost}
       obtain ⟨z,segment,done⟩ := ih t computes live top empty
-      simp only [EvmLang.Program.ordinary, if_pos ok]
+      simp only [DecompilerBase.Formal.Schedule.ordinary, if_pos ok]
       exact ⟨z,silent (pays d s live cost (fees next) body ok) segment,done⟩
-    · simp only [EvmLang.Program.ordinary, if_neg ok]
+    · simp only [DecompilerBase.Formal.Schedule.ordinary, if_neg ok]
       exact fails d s live top empty cost _ _ ok
   | finish cost out =>
     by_cases ok : cost ≤ s.gasAvailable
     · let t := {s with gasAvailable := s.gasAvailable-cost}
       obtain ⟨z,segment,done⟩ := computes d t live top
-      simp only [EvmLang.Program.ordinary, if_pos ok]
+      simp only [DecompilerBase.Formal.Schedule.ordinary, if_pos ok]
       refine ⟨z,silent (pays d s live cost [] body ok) ?_,done⟩
       have drop : d.step (atExpr t (.meter [] body)) =
           some (atExpr t body, []) := by
@@ -225,18 +225,18 @@ private theorem ordinary (d : Document) (p : EvmLang.Program) (s : State)
         rfl
       simp only [traceEvents, List.flatMap_cons,List.flatMap_nil,List.append_nil]
       exact silent drop segment
-    · simp only [EvmLang.Program.ordinary, if_neg ok]
+    · simp only [DecompilerBase.Formal.Schedule.ordinary, if_neg ok]
       exact fails d s live top empty cost _ _ ok
 
-private theorem high (inv : Invocation) (p : EvmLang.Program) (body : Expr)
+private theorem high (inv : Invocation) (p : DecompilerBase.Formal.Schedule) (body : Expr)
     (computes : Computes body (action p)) :
     ∃ z, Segment (language (present p body)) ((present p body).start (input inv))
-        (traceEvents ⟨inv.accounts,inv.substate⟩ (p.run (entryOf inv))) z ∧ z.done = true := by
+        (traceEvents ⟨inv.accounts,inv.substate⟩ (p.trace (entryOf inv))) z ∧ z.done = true := by
   let s := (input inv).start []
   let d := present p body
   change ∃ z, Segment (language d) (⟨s,.start d.body,[],[]⟩ : Machine)
-    (traceEvents _ (p.run (entryOf inv))) z ∧ z.done = true
-  unfold EvmLang.Program.run
+    (traceEvents _ (p.trace (entryOf inv))) z ∧ z.done = true
+  unfold DecompilerBase.Formal.Schedule.trace
   cases active : precompileActive s with
   | false =>
     have no : ¬Precompile.isPrecompileWithConfig (entryOf inv).config .Osaka
@@ -272,53 +272,44 @@ private theorem high (inv : Invocation) (p : EvmLang.Program) (body : Expr)
     · dsimp only [t]
       cases nativeOutcome <;> rfl
 
-/-- All physically charged computations in the old closed fragment can
+/-- All physically charged computations in a closed EVM path can
     discharge the new two-sided, progress-sensitive proof obligations. -/
-theorem computation_finite {source : ByteArray} {p : EvmLang.Program} {body : Expr}
+theorem computation_finite {source : ByteArray} {p : DecompilerBase.Formal.Schedule} {body : Expr}
     (computes : Computes body (action p))
-    (ok : ∀ inv : Invocation, ExactRun (inv.start source) (p.run (entryOf inv))) :
+    (ok : ∀ inv : Invocation, ExactRun (inv.start source) (p.trace (entryOf inv))) :
     FiniteProof source (present p body) := by
   intro inv
   have run := ok inv
   obtain ⟨t,steps,done⟩ := exact run rfl
   obtain ⟨z,seg,halted⟩ := high inv p body computes
   refine ⟨_,t,z,?_,seg,done,halted⟩
-  generalize p.run (entryOf inv) = xs at *
+  generalize p.trace (entryOf inv) = xs at *
   cases xs with
   | nil => cases run with
     | done impossible => contradiction
   | cons a as => exact ⟨as.length,steps⟩
 
-theorem lift_finite {source : ByteArray} {p : EvmLang.Program}
-    (ok : ∀ inv : Invocation, ExactRun (inv.start source) (p.run (entryOf inv))) :
+theorem lift_finite {source : ByteArray} {p : DecompilerBase.Formal.Schedule}
+    (ok : ∀ inv : Invocation, ExactRun (inv.start source) (p.trace (entryOf inv))) :
     FiniteProof source (lift p) :=
   computation_finite (body := terminal (action p))
     (fun d s => ends d s (action p)) ok
 
-theorem checked {source : ByteArray} {p : EvmLang.Program}
-    (ok : DecompilerBase.Formal.FinalTextCorrect source (EvmLang.pretty p)) :
-    FiniteProof source (lift p) := by
-  obtain ⟨q,parsed,run⟩ := ok
-  rw [EvmLang.parse_pretty] at parsed
-  cases parsed
-  exact lift_finite run
-
-
-/-- A concrete replay check for a *supplied* closed program. It cannot
+/-- A concrete replay check for a *supplied* closed schedule. It cannot
     accept via a fallback or silently change the resource schedule. -/
-def accepts (source : ByteArray) (p : EvmLang.Program) : Bool :=
+def accepts (source : ByteArray) (p : DecompilerBase.Formal.Schedule) : Bool :=
   match DecompilerBase.Formal.analyze source with
-  | .ok a => decide (a.program = p)
+  | .ok a => decide (a.schedule = p)
   | .error _ => false
 
-theorem accepts_sound {source : ByteArray} {p : EvmLang.Program}
+theorem accepts_sound {source : ByteArray} {p : DecompilerBase.Formal.Schedule}
     (ok : accepts source p = true) : FiniteProof source (lift p) := by
   unfold accepts at ok
   split at ok
   · rename_i a _
-    have eq : a.program = p := of_decide_eq_true ok
+    have eq : a.schedule = p := of_decide_eq_true ok
     subst p
-    exact checked a.correct
+    exact lift_finite a.correct
   · contradiction
 
 theorem stop : FiniteProof ⟨#[0]⟩ (lift (.finish 0 .stop)) := by
@@ -343,10 +334,10 @@ theorem distinguish : accepts ⟨#[0x5f,0x50,0]⟩ (.finish 0 .stop) = false ∧
     assumption and does not certify its native implementation. -/
 def hashSource : ByteArray := ⟨#[0x60,0x20,0x5f,0x20,0x5f,0x52,0x60,0x20,0x5f,0xf3]⟩
 
-private def hashExit : EvmLang.Exit :=
-  .returned (.literal (be32 (digest (List.replicate 32 0))))
+private def hashExit : DecompilerBase.Formal.Outcome :=
+  .returned (be32 (digest (List.replicate 32 0)))
 
-private def hashProgram : EvmLang.Program :=
+private def hashProgram : DecompilerBase.Formal.Schedule :=
   .charge 3 (.charge 2 (.charge 39 (.charge 2 (.charge 3 (.charge 3 (.charge 2
     (.finish 0 hashExit)))))))
 
@@ -414,13 +405,10 @@ private def hashTrace : DecompilerBase.Formal.Checked hashSource {} :=
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 4000000 in
 theorem keccakZeros : FiniteProof hashSource hashDocument := by
-  have eq : hashTrace.program = hashProgram := by rfl'
+  have eq : hashTrace.schedule = hashProgram := by rfl'
   have h := hashTrace.correct
   rw [eq] at h
-  obtain ⟨q,parsed,run⟩ := h
-  rw [EvmLang.parse_pretty] at parsed
-  cases parsed
-  exact computation_finite hashComputes run
+  exact computation_finite hashComputes h
 
 
 /-- Same observable computation with an extra PUSH0 POP. Its minimum
@@ -429,7 +417,7 @@ theorem keccakZeros : FiniteProof hashSource hashDocument := by
 def chargedHashSource : ByteArray :=
   ⟨#[0x5f,0x50,0x60,0x20,0x5f,0x20,0x5f,0x52,0x60,0x20,0x5f,0xf3]⟩
 
-private def chargedHashProgram : EvmLang.Program := .charge 2 (.charge 2 hashProgram)
+private def chargedHashProgram : DecompilerBase.Formal.Schedule := .charge 2 (.charge 2 hashProgram)
 
 def chargedHashDocument : Document := present chargedHashProgram hashBody
 
@@ -439,19 +427,16 @@ private def chargedHashTrace : DecompilerBase.Formal.Checked chargedHashSource {
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 4000000 in
 theorem chargedKeccakZeros : FiniteProof chargedHashSource chargedHashDocument := by
-  have eq : chargedHashTrace.program = chargedHashProgram := by rfl'
+  have eq : chargedHashTrace.schedule = chargedHashProgram := by rfl'
   have h := chargedHashTrace.correct
   rw [eq] at h
-  obtain ⟨q,parsed,run⟩ := h
-  rw [EvmLang.parse_pretty] at parsed
-  cases parsed
-  exact computation_finite hashComputes run
+  exact computation_finite hashComputes h
 
 def hashText : String :=
-  "evm-lang/3 osaka message\n@gas(3, 2, 39, 2, 3, 3, 2, 0) return evm.keccak256(bytes.zeros(32))"
+  "evm-lang osaka message\n@gas(3, 2, 39, 2, 3, 3, 2, 0) return evm.keccak256(bytes.zeros(32))"
 
 def chargedHashText : String :=
-  "evm-lang/3 osaka message\n@gas(2, 2, 3, 2, 39, 2, 3, 3, 2, 0) return evm.keccak256(bytes.zeros(32))"
+  "evm-lang osaka message\n@gas(2, 2, 3, 2, 39, 2, 3, 3, 2, 0) return evm.keccak256(bytes.zeros(32))"
 
 theorem checkedPresentation {source : ByteArray} {doc : Document} {text : String}
     (h : FiniteProof source doc) (parsed : parseWhole text = some doc) :

@@ -1,6 +1,6 @@
 # Structured message contract
 
-This is the base side of [the structured language](https://github.com/evm-abstract-lab/lean-evm-lang/pull/2).
+This is the base side of [the structured language](https://github.com/evm-abstract-lab/lean-evm-lang).
 The language and HIR have independent interpreters. This package fixes the
 relation to the pinned Osaka semantics. No particular recovery algorithm
 or decompiler checkout is required.
@@ -18,13 +18,12 @@ python3 scripts/test_verification_policy.py
 ```
 
 The test target imports only trusted modules. It audits the transitive
-axioms of 41 fixed proof targets, including the examples and negative tests.
+axioms of 42 fixed proof targets, including the examples and negative tests.
 It fails on anything outside `propext`, `Classical.choice` and `Quot.sound`.
-Fresh replay rechecks imported and local constants. The existing independent
-candidate audit keeps its six targets. A future production integration must
-bind its actual v3 output separately. The examples exercise the trusted
-boundary and do not qualify an unmodified candidate for a new acceptance
-target.
+Fresh replay rechecks imported and local constants. The separate candidate gate checks six
+fixed statements. In addition to the three HIR and executor targets, it checks
+`formal_text` for production, `formal_wire` for JSON and `high_command` for
+both exact CLI projections. These refer to the same document.
 
 ## What a successful delivery proves
 
@@ -102,7 +101,7 @@ For `5f5400`, the separate `StorageWitness.correct` establishes the
 contract for this complete text (without a trailing LF).
 
 ```text
-evm-lang/3 osaka message
+evm-lang osaka message
 @gas(2) evm.sload(0);
 stop
 ```

@@ -1,11 +1,12 @@
 import DecompilerBase
+import EvmLang.Tools
 import Lean.Util.CollectAxioms
 import Lean.Elab.Command
 
 /-!
 Standalone audit of the trusted structured contract and the literal
-certificates. No implementation module is loaded. This deliberately
-does not add a fictitious acceptance target to the legacy generator.
+certificates. No implementation module is loaded. Production functions are checked
+separately by the independent acceptance template.
 -/
 open DecompilerBase.Structured EvmLang.High
 open Lean Elab Command
@@ -24,7 +25,7 @@ run_cmd do
       ``Abi.decode_exact, ``withField_expansion, ``dispatchPrecompile_eq,
       ``reference_step, ``source_path, ``recover_path, ``nested_reference,
       ``Aligned.cofinal, ``Aligned.equivalent, ``Certificate.correct,
-      ``check_sound, ``check_replay, ``publish_sound,
+      ``generator_sound, ``check_sound, ``check_replay, ``publish_sound,
       ``DecompilerBase.Structured.decompile_sound,
       ``actual_output_sound, ``deliver_sound, ``hir_text_sound,
       ``FinalTextCorrect.specialize,

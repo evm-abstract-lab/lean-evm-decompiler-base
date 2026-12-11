@@ -19,7 +19,7 @@ import sys
 UPSTREAM_COMMIT = "80c9adde9302d768e3d2cb47caa1c344a5362c1b"
 CONTRACT_MODULES = {"Audit", "Contract", "Execution", "Observation", "Osaka", "Pass", "Semantics",
                     "Formal/Behavior", "Formal/Step", "Formal/Effects", "Formal/Derive", "Formal/Contract",
-                    "Formal/Expression", "Formal/Alignment", "Formal/Equivalence", "Formal/Structured",
+                    "Formal/Checkpoints", "Formal/Alignment", "Formal/Equivalence", "Formal/Structured",
                     "Formal/Bridge", "Formal/Navigation", "Formal/Witness", "Formal/StorageWitness"}
 
 

@@ -16,10 +16,9 @@ or optimized memory executor. No additional Core IR language is introduced.
 ## Structured message language
 
 See [the structured soundness contract](STRUCTURED.md) for the proofs,
-scope, independent checks and runnable examples of version 3. Gas rules
+scope, independent checks and runnable examples. Gas rules
 are attached to expression occurrences. The default reading and formal
-file come from the same checked document. This upgrade preserves the earlier
-HIR and closed-text contracts.
+file come from the same checked document. The full HIR and executor contracts remain in force.
 
 ## Repository boundaries
 
@@ -149,64 +148,12 @@ adds no new license grant; source provenance remains recorded.
 
 ## Certified final text
 
-The additional contract in `DecompilerBase.Formal.Contract` checks the complete canonical document for an Osaka message invocation. It preserves the existing HIR and optimized-execution acceptance obligations. The separately pinned [language](https://github.com/evm-abstract-lab/lean-evm-lang) interprets its own text with only entry gas, calldata, address and precompile configuration.
+The [publication contract](DecompilerBase/Formal/Contract.lean) binds the
+actual generator to its full-trace HIR and checked message document. The
+independent verifier checks the actual command projection and JSON fields,
+including the human reading. Every successful output has one interpretation
+for all message contexts. See [STRUCTURED.md](STRUCTURED.md).
 
-On successful recovery, `check_sound` relates the actual input bytes to the printed text at every gas checkpoint for every invocation. `ExactRun.complete_iff`, `prefix_iff` and `no_infinite` establish complete and partial trace equality and termination. The local steps preserve accounts, accrued effects, environment and suspended callers. The opcode check also excludes unobserved state accesses or external calls. Configured protocol precompiles at entry retain their separate frame semantics.
-
-Version 1 accepts closed, straight-line calculations ending in an explicit
-STOP, RETURN or REVERT. The checker derives each result by following the pinned
-Osaka instruction semantics. It folds the bytes of constant returns and
-reversions while retaining the separate gas checks of the original instructions.
-
-| Operations | Certificate obligations |
-| --- | --- |
-| PUSH0–PUSH32, POP, DUP1–DUP16, SWAP1–SWAP16, PC, JUMPDEST | Complete physical instructions, valid stack access, the 1024-item capacity check and linear instruction boundaries. |
-| Arithmetic from ADD through SIGNEXTEND, including SDIV, SMOD, ADDMOD, MULMOD and EXP | Exact 256-bit operations from the reference model and EXP's dynamic exponent-byte charge. |
-| Comparisons and bitwise operations from LT through CLZ | Signed and unsigned cases, shift order, zero and out-of-range behavior from the pinned model. |
-| MLOAD, MSTORE, MSTORE8, MSIZE | Zero-padded reads, big-endian values, and the active-memory high-water mark including read expansion. |
-| KECCAK256, MCOPY | Expansion plus per-word charging. MCOPY reads the entire source snapshot before writing, including for overlapping ranges. |
-
-Analysis rejects programs exceeding 4,096 instructions, constant nonempty
-writes ending after byte 4,096, or hashes and returned slices over 4,096
-bytes. Zero-size copies do not expand memory, even at a maximal offset.
-Reads use the reference model's clamped physical start and zero-padding, so
-large read offsets require no allocation up to the offset. The compiler
-bounds do not restrict semantic gas or offset domains. Empty input, an
-incomplete PUSH, trailing bytes, control transfers, storage, external calls
-and other unsupported effects retain a diagnosed high-level failure and the
-independently certified HIR in the public delivery.
-
-The direct instruction-to-checkpoint mapping has its own theorem.
-`check_located` ties the certificate to the supplied byte image and the
-program obtained by parsing the actual text. `Located` witnesses the decoded
-operation, evaluated cost, and successor for each syntax row. Its
-`coverage` theorem gives one row per static program step and gap-free,
-non-overlapping coverage from byte zero to the end of the image.
-`Covers.physical` checks each row's opcode byte, complete immediate width,
-and exclusive end bound. Static coverage does not mean every opcode executes
-on a failed gas prefix or a precompile entry. Auxiliary value dependencies
-and browser selections require separate validation.
-
-The verifier additionally checks the candidate's public `Decompiler.Formal.generate` against the actual default full-trace HIR and the fixed producer. A separate kernel-audited theorem binds the source, exact text and certified/fallback status of the actual exported JSON to that entry. The previous base continues to define the old three-theorem acceptance process for candidates pinned to it.
-
-### Expression documents and the additional acceptance target
-
-`DecompilerBase.Formal.Expression` binds a second, optional document to
-the same source. `checkExpression` parses the entire version 2 text and
-normalizes its closed expression in the independent language. It compares
-the result with the source-certified version 1 program, including each gas
-checkpoint. `checkExpression_sound` proves that every accepted document
-has an executable interpretation for every entry and satisfies `ExactRun`
-for every invocation. No input HIR, lookup table or replay of bytecode is
-available to the language interpreter.
-
-For example, an expression returning `pack_bytes<uint8>((3 + 2))` can
-normalize to one returning `0x05`. Dropping a charge, returning a different
-byte, or switching from return to revert is rejected. This checks the
-computed behavior, not the uniqueness or historical origin of an expression.
-
-The sixth acceptance target, `expression_wire`, fixes the actual optional
-field of the JSON value and the production renderer. Absence of an
-expression is distinct from a failed HIR proof. The existing HIR, executor,
-typed-output and version 1 wire obligations still apply. Native I/O, UI
-rendering and auxiliary provenance remain integration boundaries.
+The closed-path analyser constructs internal charge and exit witnesses.
+They have no grammar. A recovered expression can replace a literal only
+with a proof about its steps in the very same structured machine.

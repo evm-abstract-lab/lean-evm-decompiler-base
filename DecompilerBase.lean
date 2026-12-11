@@ -2,7 +2,6 @@ import DecompilerBase.Contract
 import DecompilerBase.Pass
 import DecompilerBase.Execution
 import DecompilerBase.Formal.Contract
-import DecompilerBase.Formal.Expression
 import DecompilerBase.Formal.Structured
 import DecompilerBase.Formal.Witness
 import DecompilerBase.Formal.StorageWitness

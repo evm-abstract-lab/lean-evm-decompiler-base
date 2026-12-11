@@ -277,7 +277,7 @@ def main() -> int:
         "candidate_revision": args.candidate_revision,
         "toolchain": base["lean-toolchain"].decode().strip(),
         "theorems": [f"{MODULE}.all_modes", f"{MODULE}.default_entry", f"{MODULE}.actual_execution",
-                     f"{MODULE}.formal_text", f"{MODULE}.formal_wire", f"{MODULE}.expression_wire"],
+                     f"{MODULE}.formal_text", f"{MODULE}.formal_wire", f"{MODULE}.high_command"],
         "semantic_dependencies": {
             name: {"url": package["url"], "revision": package["rev"]}
             for name, package in trusted_dependencies(base).items()
@@ -285,7 +285,7 @@ def main() -> int:
         "allowed_axioms": ALLOWED_AXIOMS,
         "acceptance_source_sha256": hashlib.sha256(acceptance).hexdigest(),
         "proof_auditor_sha256": auditor_digest,
-        "scope": "actual output HIR, optimized executor, typed formal delivery, source/status/text and optional expression of the Lean JSON value; excludes native I/O, UI and auxiliary mappings",
+        "scope": "actual output HIR, optimized executor, typed formal delivery, source/status/text and reading in Lean JSON and the CLI projections; excludes native I/O, UI and auxiliary mappings",
     }
     (workspace / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
