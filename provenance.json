@@ -39,7 +39,7 @@
     },
     {
       "path": "DecompilerBase.lean",
-      "sha256": "77d17110fa643fa76df71aa43f9def7b8549b62c59aba9b125e49546adce6990"
+      "sha256": "b2d2d55ae06f8b794ac0f10c42204fafb2e8f660803f57706b9743fd3f87d914"
     },
     {
       "path": "VerificationAudit.lean",
@@ -72,6 +72,38 @@
     {
       "path": "DecompilerBase/Formal/Expression.lean",
       "sha256": "fecd327b79995731e0a69ffe6b0854426a0a50c52ff8c9e4597ba68b144904f5"
+    },
+    {
+      "path": "DecompilerBase/Formal/Alignment.lean",
+      "sha256": "01261de30f17f1b03dbf586ede8c9402bd9f6a3c1a9ed2dc53a4f724c0607750"
+    },
+    {
+      "path": "DecompilerBase/Formal/Equivalence.lean",
+      "sha256": "dc5ccb90cd8d7767a84679a80962752f79f1215cfccb00d9a294b705da680a03"
+    },
+    {
+      "path": "DecompilerBase/Formal/Structured.lean",
+      "sha256": "f8b360d170d29b4b50286ab198e65bc59b2aac18013c3969c56a5565cf5ed841"
+    },
+    {
+      "path": "DecompilerBase/Formal/Bridge.lean",
+      "sha256": "9129c64ead996b1ccced4b7f63774701c818f961f42e0852189af822c3eb48ee"
+    },
+    {
+      "path": "DecompilerBase/Formal/Navigation.lean",
+      "sha256": "ef46a630fa57c666515eb25e36218ff2284e06718d91a5b511be8a08d7fca021"
+    },
+    {
+      "path": "DecompilerBase/Formal/Witness.lean",
+      "sha256": "40c6e09bb73c61709a0a0b7d4ab9beb5b89db37976a792f3f8f60253680575b6"
+    },
+    {
+      "path": "DecompilerBase/Formal/StorageWitness.lean",
+      "sha256": "12f1b128cfe0d437bc971e15dcefe6526f3b9726117b757ff6fb953a196a42f0"
+    },
+    {
+      "path": "StructuredAudit.lean",
+      "sha256": "4848911cdd7dbaf13d4b3a734754bbdef0ce69571e2a939d7d82f350ad6a27f7"
     }
   ],
   "compatibility_shims": [
@@ -203,5 +235,7 @@
   ],
   "legacy_extraction_record": "migration/legacy-extraction.json",
   "formal_language": "https://github.com/evm-abstract-lab/lean-evm-lang",
-  "formal_fragment": "Osaka message entry; closed bytes, ordered local resource checkpoints and exact finite exits."
+  "formal_fragment": "Osaka message entry; closed bytes, ordered local resource checkpoints and exact finite exits.",
+  "structured_language_revision": "bed68c028751986ddf239033489fd2bae8c36e88",
+  "structured_contract": "evm-lang/3 Osaka message, ordered interaction events, progress and maximal executions. Proof-carrying delivery is independent of generation."
 }

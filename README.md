@@ -2,7 +2,7 @@
 
 The independently versioned correctness contract for
 [`lean-evm-decompiler`](https://github.com/evm-abstract-lab/lean-evm-decompiler).
-The language itself is maintained in
+The intermediate representation is maintained in
 [`lean-evm-ir`](https://github.com/evm-abstract-lab/lean-evm-ir). The reference EVM
 model is pinned to the organization fork
 [`evm-semantics`](https://github.com/evm-abstract-lab/evm-semantics), retaining
@@ -13,11 +13,20 @@ This package defines what a correct decompiler must establish. It does not
 contain the decompiler's abstract interpreter, memory plans, worklists, reports,
 or optimized memory executor. No additional Core IR language is introduced.
 
-## Four repositories
+## Structured message language
+
+See [the structured soundness contract](STRUCTURED.md) for the proofs,
+scope, independent checks and runnable examples of version 3. Gas rules
+are attached to expression occurrences. The default reading and formal
+file come from the same checked document. This upgrade preserves the earlier
+HIR and closed-text contracts.
+
+## Repository boundaries
 
 | Repository | Responsibility |
 | --- | --- |
 | `evm-semantics` | Pinned external EVM reference model. |
+| `lean-evm-lang` | Independent high-level syntax, type checking, parsing, printing and execution. |
 | `lean-evm-ir` | Existing structured IR syntax, source admission, and reference execution. |
 | `lean-evm-decompiler-base` | Source-to-IR correctness, fixed observations, and independent acceptance. |
 | `lean-evm-decompiler` | Recovery, analysis, optimization, optimized execution, and proofs. |
