@@ -145,6 +145,18 @@ def run : IO Unit := do
   audit env `DecompilerBaseAcceptance.default_entry defaultType
   audit env `DecompilerBaseAcceptance.all_modes allModesType
   audit env `DecompilerBaseAcceptance.actual_execution executionType
+  let actualHIR := Expr.lam `source (mkConst ``ByteArray)
+    (mkApp (mkConst `Decompiler.Program.toHIR)
+      (decompile (.bvar 0) (mkApp (mkConst ``List.nil [Level.zero]) passType)
+        (mkConst `Decompiler.Structure.Strategy.dispatcher) (mkApp (mkConst ``Option.none [Level.zero]) (mkConst ``Nat)))) .default
+  audit env `DecompilerBaseAcceptance.formal_text
+    (mkApp2 (mkConst `DecompilerBase.Formal.GeneratorCorrect) (mkConst `Decompiler.Formal.generate) actualHIR)
+  audit env `DecompilerBaseAcceptance.formal_wire
+    (mkApp2 (mkConst `DecompilerBase.Formal.WireCorrect) (mkConst `Decompiler.Formal.generate)
+      (mkConst `Decompiler.Formal.artifact))
+  audit env `DecompilerBaseAcceptance.expression_wire
+    (mkApp2 (mkConst `DecompilerBase.Formal.ExpressionWireCorrect) (mkConst `Decompiler.Formal.expressionText)
+      (mkConst `Decompiler.Formal.artifact))
 
 end TrustedProofAudit
 

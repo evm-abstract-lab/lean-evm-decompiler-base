@@ -20,9 +20,10 @@ def fixtures():
     dependency = {"name": "evm_semantics", "url": EVM_URL,
                   "rev": SEMANTICS_REVISION, "type": "git"}
     hir = {"name": HIR_PACKAGE, "url": HIR_URL, "rev": HIR_REVISION, "type": "git"}
+    lang = {**hir, "name": "lean_evm_lang", "url": "https://github.com/evm-abstract-lab/lean-evm-lang"}
     base = {
         "lean-toolchain": b"leanprover/lean4:v4.33.0\n",
-        "lake-manifest.json": json.dumps({"packages": [dependency, hir]}).encode(),
+        "lake-manifest.json": json.dumps({"packages": [dependency, hir, lang]}).encode(),
         "DecompilerBase/Semantics.lean": BASE_SOURCE,
         "provenance.json": json.dumps({"schema_version": 2, "files": [{
             "path": "DecompilerBase/Semantics.lean", "sha256": hashlib.sha256(BASE_SOURCE).hexdigest(),
@@ -37,7 +38,7 @@ def fixtures():
             'name = "lean_evm_decompiler"\n[[require]]\n'
             f'name = "{BASE_PACKAGE}"\ngit = "{BASE_URL}"\nrev = "{BASE_REVISION}"\n'
         ).encode(),
-        "lake-manifest.json": json.dumps({"packages": [dependency, hir, {
+        "lake-manifest.json": json.dumps({"packages": [dependency, hir, lang, {
             "name": BASE_PACKAGE, "url": BASE_URL, "rev": BASE_REVISION, "type": "git",
         }]}).encode(),
         "Decompiler/Observation.lean": b"import DecompilerBase.Observation\n",
@@ -63,6 +64,10 @@ class VerificationPolicyTests(unittest.TestCase):
 
     def test_import_path_cannot_shadow_base(self):
         self.candidate["DecompilerBase/Contract.lean"] = b"def Correct := True\n"
+        self.reject("shadows a trusted module root")
+
+    def test_formal_language_shadow_is_rejected(self):
+        self.candidate["EvmLang/Semantics.lean"] = b"def run := []"
         self.reject("shadows a trusted module root")
 
     def test_standard_library_shadow_is_rejected(self):

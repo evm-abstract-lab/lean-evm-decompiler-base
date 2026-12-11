@@ -11,7 +11,7 @@
   "files": [
     {
       "path": "DecompilerBase/Audit.lean",
-      "sha256": "7525c82c0823ae1864118e315574b8bdcd30ebb2650263ca5ec9a47442905b12"
+      "sha256": "cd781579428a823fe384de7274754097c4308905707e0199d118d0aa2e805685"
     },
     {
       "path": "DecompilerBase/Contract.lean",
@@ -39,15 +39,39 @@
     },
     {
       "path": "DecompilerBase.lean",
-      "sha256": "2b0f3e6180d20948e30885068cf72e21731c44c19008ead8f463c3626a0d2524"
+      "sha256": "77d17110fa643fa76df71aa43f9def7b8549b62c59aba9b125e49546adce6990"
     },
     {
       "path": "VerificationAudit.lean",
-      "sha256": "2d6a748ce1f01b4d1500a61c11991dac1719be953387ef4cbbe9137555ee2b1e"
+      "sha256": "60ac34c4fbb7910e814b67c79af9655158a2779da8a8d15e5c4560c12b265633"
     },
     {
       "path": "verification/Acceptance.lean",
-      "sha256": "b18dbad24dd7b2c7746fc9720b2b0693fa6f89e8f9fc915ca1606586b85d0eef"
+      "sha256": "5a7bc2b02ab14ea2b8e09566a578a480955e0158f918cb30e2bcdba084fde8a3"
+    },
+    {
+      "path": "DecompilerBase/Formal/Behavior.lean",
+      "sha256": "96241e9d080a2cc29ae38e876ff222636adcd64a433c6f87d86e480ed1c0d3f4"
+    },
+    {
+      "path": "DecompilerBase/Formal/Contract.lean",
+      "sha256": "369492b71d99de7749b7afc39136eb49f0dde5ce39d774088495125933e92eef"
+    },
+    {
+      "path": "DecompilerBase/Formal/Derive.lean",
+      "sha256": "bef8a72aaf3d99c3e08387188d95b6a329c4ee4b34c8cfc27ce8e3e955271b7a"
+    },
+    {
+      "path": "DecompilerBase/Formal/Effects.lean",
+      "sha256": "e3264d78ad44418b6381b2dbf36d83059dfd5ff967826e23446368acb338afc2"
+    },
+    {
+      "path": "DecompilerBase/Formal/Step.lean",
+      "sha256": "9219adbfb54ad1cb1006ed1af084177e82352fc06f3e0131462a7ec41db38767"
+    },
+    {
+      "path": "DecompilerBase/Formal/Expression.lean",
+      "sha256": "fecd327b79995731e0a69ffe6b0854426a0a50c52ff8c9e4597ba68b144904f5"
     }
   ],
   "compatibility_shims": [
@@ -177,5 +201,7 @@
       "original_sha256": "b22ad2c4984f41a45eb0d462068e54106cd32262753c6d1952eee506dea96f37"
     }
   ],
-  "legacy_extraction_record": "migration/legacy-extraction.json"
+  "legacy_extraction_record": "migration/legacy-extraction.json",
+  "formal_language": "https://github.com/evm-abstract-lab/lean-evm-lang",
+  "formal_fragment": "Osaka message entry; closed bytes, ordered local resource checkpoints and exact finite exits."
 }

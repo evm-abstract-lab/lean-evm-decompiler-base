@@ -17,3 +17,8 @@ name = "DecompilerBase"
 [[lean_exe]]
 name = "decompiler-proof-audit"
 root = "VerificationAudit"
+
+[[require]]
+name = "lean_evm_lang"
+git = "https://github.com/evm-abstract-lab/lean-evm-lang"
+rev = "b0d93de23a171abc01b84c7cdd09622e49b6a72f"
