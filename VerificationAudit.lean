@@ -150,13 +150,13 @@ def run : IO Unit := do
       (decompile (.bvar 0) (mkApp (mkConst ``List.nil [Level.zero]) passType)
         (mkConst `Decompiler.Structure.Strategy.dispatcher) (mkApp (mkConst ``Option.none [Level.zero]) (mkConst ``Nat)))) .default
   audit env `DecompilerBaseAcceptance.formal_text
-    (mkApp2 (mkConst `DecompilerBase.Formal.GeneratorCorrect) (mkConst `Decompiler.Formal.generate) actualHIR)
+    (mkApp2 (mkConst `DecompilerBase.Structured.GeneratorCorrect) (mkConst `Decompiler.High.generate) actualHIR)
   audit env `DecompilerBaseAcceptance.formal_wire
-    (mkApp2 (mkConst `DecompilerBase.Formal.WireCorrect) (mkConst `Decompiler.Formal.generate)
-      (mkConst `Decompiler.Formal.artifact))
-  audit env `DecompilerBaseAcceptance.expression_wire
-    (mkApp2 (mkConst `DecompilerBase.Formal.ExpressionWireCorrect) (mkConst `Decompiler.Formal.expressionText)
-      (mkConst `Decompiler.Formal.artifact))
+    (mkApp2 (mkConst `DecompilerBase.Structured.WireCorrect) (mkConst `Decompiler.High.generate)
+      (mkConst `Decompiler.High.artifact))
+  audit env `DecompilerBaseAcceptance.high_command
+    (mkApp2 (mkConst `DecompilerBase.Structured.CommandCorrect) (mkConst `Decompiler.High.generate)
+      (mkConst `Decompiler.High.command))
 
 end TrustedProofAudit
 

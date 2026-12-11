@@ -44,7 +44,7 @@ def Covers (src : ByteArray) : Nat → List Row → Prop
 /-- Bind each static syntax row to its decoded source site and its calculated
     cost. Static coverage does not imply that all sites execute for every gas
     budget, nor that a given data-dependency set is minimal. -/
-inductive Located (src : ByteArray) : Local → EvmLang.Program → List Row → Prop where
+inductive Located (src : ByteArray) : Local → Schedule → List Row → Prop where
   | more {k next cost tail rows} (site : Site src k)
       (effect : effect? k site.imm site.op = some ⟨cost,.more next⟩)
       (adjacent : next.pc.toNat = k.pc.toNat + site.width)
@@ -74,10 +74,10 @@ theorem Covers.physical {src pc rows} (h : Covers src pc rows) {row : Row} (mem 
     · exact ih h.2.2 later
 
 structure Checked (src : ByteArray) (k : Local) where
-  program : EvmLang.Program
+  schedule : Schedule
   rows : List Row
-  located : Located src k program rows
-  sound : ∀ inv gas, ordinary inv → ExactRun (k.frame src inv gas) (program.ordinary gas)
+  located : Located src k schedule rows
+  sound : ∀ inv gas, ordinary inv → ExactRun (k.frame src inv gas) (schedule.ordinary gas)
 
 private theorem worldFrame (k n : Local) (src : ByteArray) (inv : Invocation) (g h : Nat) :
     SameWorld (k.frame src inv g) (n.frame src inv h) := ⟨rfl,rfl,rfl,rfl⟩
@@ -85,10 +85,10 @@ private theorem worldFrame (k n : Local) (src : ByteArray) (inv : Invocation) (g
 private theorem exhausted (k : Local) (src : ByteArray) (inv : Invocation) (g : Nat)
     (quiet : noInteraction (k.frame src inv g) = true)
     (step : Osaka.next (k.frame src inv g) = {k.frame src inv g with halt := .Exception .OutOfGas}) :
-    ExactRun (k.frame src inv g) [EvmLang.outOfGas g] :=
+    ExactRun (k.frame src inv g) [outOfGas g] :=
   ExactRun.cons rfl quiet step ⟨rfl,rfl,rfl,rfl⟩ rfl (.done rfl)
 
-private theorem endFrame (k n : Local) (src : ByteArray) (inv : Invocation) (g h : Nat) (out : EvmLang.Exit)
+private theorem endFrame (k n : Local) (src : ByteArray) (inv : Invocation) (g h : Nat) (out : Outcome)
     (quiet : noInteraction (k.frame src inv g) = true)
     (step : Osaka.next (k.frame src inv g) =
       {n.frame src inv h with halt := (out.mark h).halt, hReturn := (out.mark h).data}) :
@@ -117,17 +117,17 @@ def derive (src : ByteArray) (k : Local) : Nat → Except Failure (Checked src k
       | .more next =>
         if adjacent : next.pc.toNat = pc+site.width then
           let tail ← derive src next fuel
-          return ⟨.charge cost tail.program,row::tail.rows,
+          return ⟨.charge cost tail.schedule,row::tail.rows,
             .more site (by rw [form] at found; exact found) adjacent tail.located,
             fun inv gas normal => by
               have step := (site.step inv gas normal).trans (effect_correct k src inv gas _ _ _ found)
               have quiet := site.quiet inv gas
               by_cases pays : cost ≤ gas
               · simp only [Effect.apply,if_pos pays,form] at step
-                simp only [EvmLang.Program.ordinary,if_pos pays]
+                simp only [Schedule.ordinary,if_pos pays]
                 exact ExactRun.cons rfl quiet step (worldFrame ..) rfl (tail.sound inv _ normal)
               · simp only [Effect.apply,if_neg pays] at step
-                simpa only [EvmLang.Program.ordinary,if_neg pays] using exhausted k src inv gas quiet step⟩
+                simpa only [Schedule.ordinary,if_neg pays] using exhausted k src inv gas quiet step⟩
         else throw ⟨pc,"nonlinear instruction boundary"⟩
       | .exit next out =>
         if last : pc+site.width = src.size then
@@ -138,9 +138,9 @@ def derive (src : ByteArray) (k : Local) : Nat → Except Failure (Checked src k
               have quiet := site.quiet inv gas
               by_cases pays : cost ≤ gas
               · simp only [Effect.apply,if_pos pays,form] at step
-                simpa only [EvmLang.Program.ordinary,if_pos pays] using endFrame k next src inv gas _ out quiet step
+                simpa only [Schedule.ordinary,if_pos pays] using endFrame k next src inv gas _ out quiet step
               · simp only [Effect.apply,if_neg pays] at step
-                simpa only [EvmLang.Program.ordinary,if_neg pays] using exhausted k src inv gas quiet step⟩
+                simpa only [Schedule.ordinary,if_neg pays] using exhausted k src inv gas quiet step⟩
         else throw ⟨pc,"unmapped bytes after terminal instruction"⟩
 
 private theorem prePad (s t : State)
@@ -150,9 +150,9 @@ private theorem prePad (s t : State)
   cases h : s.executionEnv.code[s.pc.toNat]? <;> simp [h,active]
 
 
-private theorem atPrecompile (src : ByteArray) (inv : Invocation) (p : EvmLang.Program)
+private theorem atPrecompile (src : ByteArray) (inv : Invocation) (p : Schedule)
     (active : Precompile.isPrecompileWithConfig inv.environment.precompileConfig .Osaka inv.environment.codeAddr = true) :
-    ExactRun (inv.start src) (p.run (entryOf inv)) := by
+    ExactRun (inv.start src) (p.trace (entryOf inv)) := by
   let s := inv.start src
   have activeS : Precompile.isPrecompileWithConfig s.executionEnv.precompileConfig s.fork s.executionEnv.codeAddr = true := active
   have quiet : noInteraction s = true := by simp [noInteraction,activeS]
@@ -177,23 +177,24 @@ private theorem atPrecompile (src : ByteArray) (inv : Invocation) (p : EvmLang.P
     rw [EVM.stepF,raw]
     cases Precompile.runWithConfig inv.environment.precompileConfig .Osaka inv.environment.codeAddr inv.environment.calldata inv.gas active <;> rfl
   change ExactRun s _
-  unfold EvmLang.Program.run
+  unfold Schedule.trace
   have entryActive : Precompile.isPrecompileWithConfig (entryOf inv).config .Osaka (entryOf inv).codeAddress = true := active
   rw [dif_pos entryActive]
   dsimp only [entryOf]
   cases result : Precompile.runWithConfig inv.environment.precompileConfig .Osaka inv.environment.codeAddr inv.environment.calldata inv.gas active <;> rw [result] at transition <;>
     exact ExactRun.cons rfl quiet transition ⟨rfl,rfl,rfl,rfl⟩ rfl (.done rfl)
 
-theorem Checked.correct {src} (h : Checked src {}) : FinalTextCorrect src (EvmLang.pretty h.program) := by
-  refine ⟨_,EvmLang.parse_pretty _,fun inv => ?_⟩
+theorem Checked.correct {src} (h : Checked src {}) :
+    ∀ inv : Invocation, ExactRun (inv.start src) (h.schedule.trace (entryOf inv)) := by
+  intro inv
   cases mode : Precompile.isPrecompileWithConfig inv.environment.precompileConfig .Osaka inv.environment.codeAddr with
   | false =>
     have inactive : ¬ Precompile.isPrecompileWithConfig inv.environment.precompileConfig .Osaka inv.environment.codeAddr = true := by simp [mode]
-    unfold EvmLang.Program.run
+    unfold Schedule.trace
     have entryInactive : ¬ Precompile.isPrecompileWithConfig (entryOf inv).config .Osaka (entryOf inv).codeAddress = true := inactive
     rw [dif_neg entryInactive]
     exact h.sound inv inv.gas mode
-  | true => exact atPrecompile src inv h.program mode
+  | true => exact atPrecompile src inv h.schedule mode
 
 def analyze (src : ByteArray) := derive src {} (min (src.size+1) 4096)
 

@@ -11,7 +11,7 @@
   "files": [
     {
       "path": "DecompilerBase/Audit.lean",
-      "sha256": "cd781579428a823fe384de7274754097c4308905707e0199d118d0aa2e805685"
+      "sha256": "b4fef655f292b271882391d54b314c323777aaba6ecb764f4252c75d9b30387c"
     },
     {
       "path": "DecompilerBase/Contract.lean",
@@ -39,39 +39,71 @@
     },
     {
       "path": "DecompilerBase.lean",
-      "sha256": "77d17110fa643fa76df71aa43f9def7b8549b62c59aba9b125e49546adce6990"
+      "sha256": "67f19cc8f8bd8edca918334738216cf6dc7f63fc3230945d4a6295dbe9f076df"
     },
     {
       "path": "VerificationAudit.lean",
-      "sha256": "60ac34c4fbb7910e814b67c79af9655158a2779da8a8d15e5c4560c12b265633"
+      "sha256": "440e26fa868431b47f3a2baf8ada8d2764606ddcdf49a694a28dcb70a4815be9"
     },
     {
       "path": "verification/Acceptance.lean",
-      "sha256": "5a7bc2b02ab14ea2b8e09566a578a480955e0158f918cb30e2bcdba084fde8a3"
+      "sha256": "62ef5e3df7fac2ccaba98d61cccded14b46b8f6a5bc9757d45cd04dc4fb0488a"
     },
     {
       "path": "DecompilerBase/Formal/Behavior.lean",
-      "sha256": "96241e9d080a2cc29ae38e876ff222636adcd64a433c6f87d86e480ed1c0d3f4"
+      "sha256": "6e131b8f4b7cbeff71a63e578b0609289094ddeb40ff68afe78bab34b40667f2"
     },
     {
       "path": "DecompilerBase/Formal/Contract.lean",
-      "sha256": "369492b71d99de7749b7afc39136eb49f0dde5ce39d774088495125933e92eef"
+      "sha256": "a5f468688fccab2758fc8356a5864812af467c5902ec7d3de5e7b0860585ceb6"
     },
     {
       "path": "DecompilerBase/Formal/Derive.lean",
-      "sha256": "bef8a72aaf3d99c3e08387188d95b6a329c4ee4b34c8cfc27ce8e3e955271b7a"
+      "sha256": "5aa6214030fd2045554f786bc7e2900d68ca35dd03a1c0a42749ae964aa75472"
     },
     {
       "path": "DecompilerBase/Formal/Effects.lean",
-      "sha256": "e3264d78ad44418b6381b2dbf36d83059dfd5ff967826e23446368acb338afc2"
+      "sha256": "3602972cc640e14fee42066a277b59a505ba8e27d89a99ea0561fee3eac8a8ca"
     },
     {
       "path": "DecompilerBase/Formal/Step.lean",
-      "sha256": "9219adbfb54ad1cb1006ed1af084177e82352fc06f3e0131462a7ec41db38767"
+      "sha256": "0d7ffb534ae28202ad3d55eff300cbd79341043101535cb66779d3a3f01be370"
     },
     {
-      "path": "DecompilerBase/Formal/Expression.lean",
-      "sha256": "fecd327b79995731e0a69ffe6b0854426a0a50c52ff8c9e4597ba68b144904f5"
+      "path": "DecompilerBase/Formal/Checkpoints.lean",
+      "sha256": "d00d82cdfb46a9861684e9caa5b09e9583f57bba65e51a257e13b225cbe50f6a"
+    },
+    {
+      "path": "DecompilerBase/Formal/Alignment.lean",
+      "sha256": "01261de30f17f1b03dbf586ede8c9402bd9f6a3c1a9ed2dc53a4f724c0607750"
+    },
+    {
+      "path": "DecompilerBase/Formal/Equivalence.lean",
+      "sha256": "dc5ccb90cd8d7767a84679a80962752f79f1215cfccb00d9a294b705da680a03"
+    },
+    {
+      "path": "DecompilerBase/Formal/Structured.lean",
+      "sha256": "f8b360d170d29b4b50286ab198e65bc59b2aac18013c3969c56a5565cf5ed841"
+    },
+    {
+      "path": "DecompilerBase/Formal/Bridge.lean",
+      "sha256": "9129c64ead996b1ccced4b7f63774701c818f961f42e0852189af822c3eb48ee"
+    },
+    {
+      "path": "DecompilerBase/Formal/Navigation.lean",
+      "sha256": "ef46a630fa57c666515eb25e36218ff2284e06718d91a5b511be8a08d7fca021"
+    },
+    {
+      "path": "DecompilerBase/Formal/Witness.lean",
+      "sha256": "a6b8f96dc8ba1267bd1b4e7e11bb1873d299f3b2fc7c85644109fdb531130b02"
+    },
+    {
+      "path": "DecompilerBase/Formal/StorageWitness.lean",
+      "sha256": "acac9d67145ccf3ba778bf8d4889936b4067255a2bb95329dddb4c7b6ef99c48"
+    },
+    {
+      "path": "StructuredAudit.lean",
+      "sha256": "fed5a8d313cccda3b4f48a7fa7455c562375fc9cb171af63b01524883d57867f"
     }
   ],
   "compatibility_shims": [
@@ -203,5 +235,7 @@
   ],
   "legacy_extraction_record": "migration/legacy-extraction.json",
   "formal_language": "https://github.com/evm-abstract-lab/lean-evm-lang",
-  "formal_fragment": "Osaka message entry; closed bytes, ordered local resource checkpoints and exact finite exits."
+  "formal_fragment": "Osaka message entry; closed bytes, ordered local resource checkpoints and exact finite exits.",
+  "structured_language_revision": "ad1dd43b254c9755c50a92fa3affc2311d4f3455",
+  "structured_contract": "evm-lang Osaka message, ordered interaction events, progress and maximal executions. Proof-carrying delivery is independent of generation."
 }

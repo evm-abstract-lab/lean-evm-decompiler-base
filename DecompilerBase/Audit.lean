@@ -25,6 +25,6 @@ def checkAcceptance : _root_.Lean.Elab.Command.CommandElabM Unit := do
   check `DecompilerBaseAcceptance.actual_execution
   check `DecompilerBaseAcceptance.formal_text
   check `DecompilerBaseAcceptance.formal_wire
-  check `DecompilerBaseAcceptance.expression_wire
+  check `DecompilerBaseAcceptance.high_command
 
 end DecompilerBase.Audit

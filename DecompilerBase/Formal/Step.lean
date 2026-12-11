@@ -142,7 +142,7 @@ theorem Site.quiet {src k} (r : Site src k) (inv : Invocation) (gas : Nat) :
 
 inductive Change where
   | more (after : Local)
-  | exit (after : Local) (value : EvmLang.Exit)
+  | exit (after : Local) (value : Outcome)
 
 structure Effect where
   cost : Nat
@@ -257,7 +257,7 @@ def storeEffect (k : Local) (op : Op) (p v : UInt256) (rest : List UInt256) (byt
     .more {next with memory := MachineState.writeBytes k.memory data p.toNat}⟩
 
 def exitEffect (k : Local) (op : Op) (p n : UInt256) (rest : List UInt256) (rev : Bool) : Effect :=
-  let data := EvmLang.Bytes.literal (MachineState.readPadded k.memory p.toNat n.toNat).data.toList
+  let data := (MachineState.readPadded k.memory p.toNat n.toNat).data.toList
   let next := k.expand p.toNat n.toNat
   ⟨Gas.baseCost .Osaka op.operation + expansion k p.toNat n.toNat,
     .exit {next with stack := rest} (if rev then .reverted data else .returned data)⟩

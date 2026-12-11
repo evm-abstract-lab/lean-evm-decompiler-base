@@ -1,17 +1,17 @@
 import DecompilerBase.Observation
 import EvmSemantics.EVM.StepDeterminism
-import EvmLang
+import DecompilerBase.Formal.Checkpoints
 
 namespace DecompilerBase.Formal
 
 open Decompiler EvmSemantics EVM
 
-def entryOf (inv : Invocation) : EvmLang.Entry :=
+def entryOf (inv : Invocation) : Entry :=
   ⟨inv.environment.precompileConfig, inv.environment.codeAddr, inv.environment.calldata, inv.gas⟩
 
-def mark (s : State) : EvmLang.Mark := ⟨s.gasAvailable,s.halt,s.hReturn⟩
+def mark (s : State) : Mark := ⟨s.gasAvailable,s.halt,s.hReturn⟩
 
-/-- This first language fragment has no storage, logs, calls or other world
+/-- The closed-path witness has no storage, logs, calls or other world
     events. Check the attempted opcode too: an idempotent write or a failed
     access cannot disappear merely because the before/after worlds agree. -/
 def localOp : Operation → Bool
@@ -33,13 +33,13 @@ structure SameWorld (before after : State) : Prop where
 
 /-- Match each actual checkpoint, including the whole failure prefix, to
     the high interpreter's ordered observations. The final state must halt. -/
-inductive ExactRun : State → List EvmLang.Mark → Prop where
+inductive ExactRun : State → List Mark → Prop where
   | done {s} (halted : s.isDone = true) : ExactRun s []
   | next {s tail} (live : s.isDone = false) (quiet : noInteraction s = true)
       (world : SameWorld s (Osaka.next s)) (rest : ExactRun (Osaka.next s) tail) :
       ExactRun s (mark (Osaka.next s)::tail)
 
-theorem ExactRun.cons {s t : State} {tail : List EvmLang.Mark} {m : EvmLang.Mark}
+theorem ExactRun.cons {s t : State} {tail : List Mark} {m : Mark}
     (live : s.isDone = false) (quiet : noInteraction s = true) (step : Osaka.next s = t)
     (world : SameWorld s t) (observed : mark t = m) (rest : ExactRun t tail) : ExactRun s (m::tail) := by
   subst t; subst m
@@ -52,12 +52,12 @@ private theorem next_eq_of_step {s t : State} (h : Osaka.Step s t) : Osaka.next 
 private theorem step_of_live {s : State} (h : s.isDone = false) : Osaka.Step s (Osaka.next s) :=
   ⟨_, EVM.stepF_sound s (by simp [h]), rfl⟩
 
-inductive Complete : State → List EvmLang.Mark → Prop where
+inductive Complete : State → List Mark → Prop where
   | done {s} (halted : s.isDone = true) : Complete s []
   | next {s t tail} (live : s.isDone = false) (step : Osaka.Step s t) (rest : Complete t tail) :
     Complete s (mark t::tail)
 
-theorem ExactRun.complete_iff {s trace} (h : ExactRun s trace) (out : List EvmLang.Mark) :
+theorem ExactRun.complete_iff {s trace} (h : ExactRun s trace) (out : List Mark) :
     Complete s out ↔ out = trace := by
   induction h generalizing out with
   | done halted =>
@@ -79,12 +79,12 @@ theorem ExactRun.complete_iff {s trace} (h : ExactRun s trace) (out : List EvmLa
       exact .next live (step_of_live live) ((ih _).mpr rfl)
 
 /-- All finite relational prefixes, including the empty prefix at entry. -/
-inductive Prefix : State → List EvmLang.Mark → Prop where
+inductive Prefix : State → List Mark → Prop where
   | nil {s} : Prefix s []
   | next {s t tail} (live : s.isDone = false) (step : Osaka.Step s t) (rest : Prefix t tail) :
       Prefix s (mark t::tail)
 
-theorem ExactRun.prefix_iff {s trace} (h : ExactRun s trace) (out : List EvmLang.Mark) :
+theorem ExactRun.prefix_iff {s trace} (h : ExactRun s trace) (out : List Mark) :
     Prefix s out ↔ ∃ rest, out ++ rest = trace := by
   induction h generalizing out with
   | done halted =>
@@ -125,9 +125,5 @@ theorem ExactRun.no_infinite {s trace} (h : ExactRun s trace) (states : Nat → 
     apply ih (fun i => states (i+1))
     · simpa [start] using (next_eq_of_step (always 0).2).symm
     · intro i; exact always (i+1)
-
-def FinalTextCorrect (source : ByteArray) (text : String) : Prop :=
-  ∃ program, EvmLang.parseWhole text = some program ∧
-    ∀ inv : Invocation, ExactRun (inv.start source) (program.run (entryOf inv))
 
 end DecompilerBase.Formal

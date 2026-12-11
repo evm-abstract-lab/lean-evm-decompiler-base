@@ -211,7 +211,7 @@ theorem effect_correct (k : Local) (src : ByteArray) (inv : Invocation) (gas : N
     · rename_i hb
       rw [charge_frame]
       split <;> rename_i item eqCase <;> split at eqCase <;> cases eqCase <;>
-        simp_all [finish,EvmLang.Exit.mark,EvmLang.Bytes.eval,Local.frame,Local.advance,
+        simp_all [finish,Outcome.mark,Local.frame,Local.advance,
           State.replaceStackAndIncrPC,MachineState.mstore,MachineState.mstore8,Local.expand] <;> omega
     · rename_i hb
       have no (n : Nat) {b : Nat} (h : ¬ b ≤ gas) : ¬ b+n ≤ gas := by omega

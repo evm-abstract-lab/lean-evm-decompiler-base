@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the reviewed four-repository ownership boundary and source provenance.
+"""Check the reviewed repository ownership boundary and source provenance.
 
 The former full dependency-closure extraction is archived under migration/.
 This migration intentionally changes module ownership and the IR program type;
@@ -19,7 +19,8 @@ import sys
 UPSTREAM_COMMIT = "80c9adde9302d768e3d2cb47caa1c344a5362c1b"
 CONTRACT_MODULES = {"Audit", "Contract", "Execution", "Observation", "Osaka", "Pass", "Semantics",
                     "Formal/Behavior", "Formal/Step", "Formal/Effects", "Formal/Derive", "Formal/Contract",
-                    "Formal/Expression"}
+                    "Formal/Checkpoints", "Formal/Alignment", "Formal/Equivalence", "Formal/Structured",
+                    "Formal/Bridge", "Formal/Navigation", "Formal/Witness", "Formal/StorageWitness"}
 
 
 def require(condition, message):
@@ -41,7 +42,8 @@ def check(base, upstream):
     expected = {f"DecompilerBase/{name}.lean" for name in CONTRACT_MODULES}
     actual = {str(p.relative_to(base)) for p in (base / "DecompilerBase").rglob("*.lean")}
     require(actual == expected, "thin base contains unexpected or missing modules")
-    protected = expected | {"DecompilerBase.lean", "VerificationAudit.lean", "verification/Acceptance.lean"}
+    protected = expected | {"DecompilerBase.lean", "VerificationAudit.lean", "StructuredAudit.lean",
+                            "verification/Acceptance.lean"}
     require({entry["path"] for entry in provenance["files"]} == protected
             and len(provenance["files"]) == len(protected), "incomplete protected-source manifest")
     for entry in provenance["files"]:
@@ -51,7 +53,7 @@ def check(base, upstream):
 
     # The HIR is a standalone dependency. No base module may import the editable
     # decompiler, including its optimized executor and analysis certificates.
-    for path in expected | {"DecompilerBase.lean"}:
+    for path in expected | {"DecompilerBase.lean", "StructuredAudit.lean"}:
         for line in read_file(base, path).decode().splitlines():
             if line.startswith("import "):
                 require(re.fullmatch(r"import [A-Za-z_][\w.]*", line) is not None,

@@ -2,7 +2,7 @@
 -- been imported into a fresh workspace. The candidate cannot select its target.
 import Decompiler.Soundness
 import Decompiler.Contract
-import Decompiler.Formal.Artifact
+import Decompiler.High.Artifact
 import DecompilerBase.Contract
 import DecompilerBase.Audit
 
@@ -54,19 +54,19 @@ theorem actual_execution (source : _root_.ByteArray)
     _root_.Decompiler.decompile_execution_correct source passes strategy memoryContexts entry⟩
 
 theorem formal_text :
-    _root_.DecompilerBase.Formal.GeneratorCorrect _root_.Decompiler.Formal.generate (fun src =>
+    _root_.DecompilerBase.Structured.GeneratorCorrect _root_.Decompiler.High.generate (fun src =>
       (_root_.Decompiler.decompile _root_.Decompiler.fullTrace src
         _root_.List.nil _root_.Decompiler.Structure.Strategy.dispatcher _root_.Option.none).toHIR) :=
-  _root_.Decompiler.Formal.generate_correct
+  _root_.Decompiler.High.generate_correct
 
 theorem formal_wire :
-    _root_.DecompilerBase.Formal.WireCorrect _root_.Decompiler.Formal.generate _root_.Decompiler.Formal.artifact :=
-  _root_.Decompiler.Formal.artifact_correct
+    _root_.DecompilerBase.Structured.WireCorrect _root_.Decompiler.High.generate _root_.Decompiler.High.artifact :=
+  _root_.Decompiler.High.artifact_correct
 
-theorem expression_wire :
-    _root_.DecompilerBase.Formal.ExpressionWireCorrect _root_.Decompiler.Formal.expressionText
-      _root_.Decompiler.Formal.artifact :=
-  _root_.Decompiler.Formal.expression_wire_correct
+theorem high_command :
+    _root_.DecompilerBase.Structured.CommandCorrect _root_.Decompiler.High.generate
+      _root_.Decompiler.High.command :=
+  _root_.Decompiler.High.high_command_correct
 
 run_cmd _root_.DecompilerBase.Audit.checkAcceptance
 

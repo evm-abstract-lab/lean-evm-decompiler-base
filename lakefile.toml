@@ -1,6 +1,7 @@
 name = "lean_evm_decompiler_base"
 version = "0.1.0"
 defaultTargets = ["DecompilerBase"]
+testDriver = "StructuredAudit"
 
 [leanOptions]
 autoImplicit = false
@@ -21,4 +22,7 @@ root = "VerificationAudit"
 [[require]]
 name = "lean_evm_lang"
 git = "https://github.com/evm-abstract-lab/lean-evm-lang"
-rev = "b0d93de23a171abc01b84c7cdd09622e49b6a72f"
+rev = "ad1dd43b254c9755c50a92fa3affc2311d4f3455"
+
+[[lean_lib]]
+name = "StructuredAudit"
