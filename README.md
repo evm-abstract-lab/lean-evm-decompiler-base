@@ -78,7 +78,7 @@ the actual implementation's `Activation.step`, `Activation.done`,
 The auditor also checks the raw declaration of `Program.toHIR`: it must be the
 stored first HIR field, not a computed alternate program or a sidecar field.
 
-The three required targets are:
+Three targets cover HIR and the optimized executor.
 
 - `all_modes`: actual output HIR correctness for every bytecode, verified
   implementation pass sequence, recovery strategy, and memory-context budget;
@@ -123,10 +123,10 @@ complete dependency closure are recorded in the committed Lake manifest.
 Run the verifier from an independently selected base commit. It reconstructs
 fresh sources, checks all dependency pins and semantic module ownership, builds
 a trusted auditor before candidate imports, replays the kernel, and checks the
-exact three statements and their transitive axioms. See
+six exact statements and their transitive axioms. See
 [Verification.md](Verification.md) for commands and rejection tests.
 
-The approved unit is the combination of **EVM model + HIR semantics + base
+The approved unit is the combination of **EVM model + HIR semantics + message language + base
 contract**, with its toolchain and dependencies. Keeping the contract's text
 unchanged is insufficient if a referenced interpreter changes. Candidate CI
 cannot decide which combination is approved.
@@ -134,9 +134,9 @@ cannot decide which combination is approved.
 ## Scope
 
 The proof covers logical Lean definitions, the fixed HIR field of the actual
-output, and the named optimized executor's full-state traces. It does not by
-itself prove native compilation, CLI parsing, printing, serialization, or a
-released binary correct. Those artifact bindings are separate obligations.
+output, the optimized executor's full-state traces and the three text targets
+listed in [STRUCTURED.md](STRUCTURED.md). Native compilation, argument parsing,
+file I/O, JSON serialization and browser rendering remain separate obligations.
 
 Repository separation is not access control or hostile-process isolation.
 Maintainers must independently control semantic upgrades and authoritative
