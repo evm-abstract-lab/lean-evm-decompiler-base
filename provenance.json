@@ -95,11 +95,11 @@
     },
     {
       "path": "DecompilerBase/Formal/Witness.lean",
-      "sha256": "a6b8f96dc8ba1267bd1b4e7e11bb1873d299f3b2fc7c85644109fdb531130b02"
+      "sha256": "bb2289cb3516d4806d3dc7fd9b45da668cd72f0446ed7d63703695e5bf629370"
     },
     {
       "path": "DecompilerBase/Formal/StorageWitness.lean",
-      "sha256": "acac9d67145ccf3ba778bf8d4889936b4067255a2bb95329dddb4c7b6ef99c48"
+      "sha256": "ecea1715c1f2f77d148f814b2c961de2a7b9eb97bfe8c84cfab5fdc22589c89c"
     },
     {
       "path": "StructuredAudit.lean",
@@ -236,6 +236,6 @@
   "legacy_extraction_record": "migration/legacy-extraction.json",
   "formal_language": "https://github.com/evm-abstract-lab/lean-evm-lang",
   "formal_fragment": "Osaka message entry; closed bytes, ordered local resource checkpoints and exact finite exits.",
-  "structured_language_revision": "1d7e7f3acb494fec4f0a34a2fde042da26d0515d",
+  "structured_language_revision": "7eeb0c8c7a271faee3e01c8e051fe52f22de5910",
   "structured_contract": "evm-lang Osaka message, ordered interaction events, progress and maximal executions. Proof-carrying delivery is independent of generation."
 }

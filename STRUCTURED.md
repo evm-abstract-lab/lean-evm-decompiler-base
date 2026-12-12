@@ -101,7 +101,7 @@ For `5f5400`, the separate `StorageWitness.correct` establishes the
 contract for this complete text (without a trailing LF).
 
 ```text
-evm-lang osaka message
+evm-lang osaka message evm64
 @gas(2) evm.sload(0);
 stop
 ```
