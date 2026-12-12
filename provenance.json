@@ -236,6 +236,6 @@
   "legacy_extraction_record": "migration/legacy-extraction.json",
   "formal_language": "https://github.com/evm-abstract-lab/lean-evm-lang",
   "formal_fragment": "Osaka message entry; closed bytes, ordered local resource checkpoints and exact finite exits.",
-  "structured_language_revision": "07ac3cee6deeeb81d920f1bb8c20c004f2288347",
+  "structured_language_revision": "20c661455e110c9edb935a1b43133badc1a41e9b",
   "structured_contract": "evm-lang Osaka message, ordered interaction events, progress and maximal executions. Proof-carrying delivery is independent of generation."
 }
