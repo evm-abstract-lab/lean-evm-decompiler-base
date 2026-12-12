@@ -84,7 +84,7 @@ def action : DecompilerBase.Formal.Schedule → DecompilerBase.Formal.Outcome
 /-- A single high-level expression with hidden per-occurrence checkpoints.
     Even the exit's own fee is kept, including a zero charge. -/
 def lift (p : DecompilerBase.Formal.Schedule) : Document :=
-  ⟨[], .meter (fees p) (terminal (action p)), []⟩
+  ⟨[], .meter (fees p) (terminal (action p)), [], .evm64⟩
 
 def atExpr (s : State) (e : Expr) : Machine := ⟨s,.eval e,[],[]⟩
 
@@ -195,7 +195,7 @@ def Computes (body : Expr) (exit : DecompilerBase.Formal.Outcome) : Prop :=
       (markEvents (snapshot s) (exit.mark s.gasAvailable)) z ∧ z.done = true
 
 def present (p : DecompilerBase.Formal.Schedule) (body : Expr) : Document :=
-  ⟨[],.meter (fees p) body,[]⟩
+  ⟨[],.meter (fees p) body,[],.evm64⟩
 
 private theorem ordinary (d : Document) (p : DecompilerBase.Formal.Schedule) (s : State)
     (body : Expr) (computes : Computes body (action p))
@@ -433,10 +433,10 @@ theorem chargedKeccakZeros : FiniteProof chargedHashSource chargedHashDocument :
   exact computation_finite hashComputes h
 
 def hashText : String :=
-  "evm-lang osaka message\n@gas(3, 2, 39, 2, 3, 3, 2, 0) return evm.keccak256(bytes.zeros(32))"
+  "evm-lang osaka message evm64\n@gas(3, 2, 39, 2, 3, 3, 2, 0) return evm.keccak256(bytes.zeros(32))"
 
 def chargedHashText : String :=
-  "evm-lang osaka message\n@gas(2, 2, 3, 2, 39, 2, 3, 3, 2, 0) return evm.keccak256(bytes.zeros(32))"
+  "evm-lang osaka message evm64\n@gas(2, 2, 3, 2, 39, 2, 3, 3, 2, 0) return evm.keccak256(bytes.zeros(32))"
 
 theorem checkedPresentation {source : ByteArray} {doc : Document} {text : String}
     (h : FiniteProof source doc) (parsed : parseWhole text = some doc) :
