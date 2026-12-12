@@ -22,7 +22,7 @@ root = "VerificationAudit"
 [[require]]
 name = "lean_evm_lang"
 git = "https://github.com/evm-abstract-lab/lean-evm-lang"
-rev = "20c661455e110c9edb935a1b43133badc1a41e9b"
+rev = "0ceba24f40137d5a583cb50727f15aa1da8292e5"
 
 [[lean_lib]]
 name = "StructuredAudit"
