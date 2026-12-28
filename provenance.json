@@ -6,7 +6,7 @@
   "hir_repository": "https://github.com/evm-abstract-lab/lean-evm-ir",
   "evm_upstream": "https://github.com/powdr-labs/evm-semantics",
   "evm_fork": "https://github.com/evm-abstract-lab/evm-semantics",
-  "evm_revision": "2f8714d6ba960a3de67720019b54513f5bc1a2e3",
+  "evm_revision": "65cdf23fd6287db4f0b8d6bcac3b6d6e0994d90c",
   "migration": "Four repositories; existing HIR/reference Runtime separated from optimizer metadata/Activation. The contract retains all three SoundFor obligations and separately binds the actual optimized executor. No additional intermediate language.",
   "files": [
     {
@@ -59,15 +59,15 @@
     },
     {
       "path": "DecompilerBase/Formal/Derive.lean",
-      "sha256": "5aa6214030fd2045554f786bc7e2900d68ca35dd03a1c0a42749ae964aa75472"
+      "sha256": "c7e73101a69604b615054d5b3d23e25396990dddefa09612ab728c4b0d454e45"
     },
     {
       "path": "DecompilerBase/Formal/Effects.lean",
-      "sha256": "3602972cc640e14fee42066a277b59a505ba8e27d89a99ea0561fee3eac8a8ca"
+      "sha256": "5e4b9e91ef83476e04efa3e079da28eef929f55bee2ba9c23f5b1e7033f4f34b"
     },
     {
       "path": "DecompilerBase/Formal/Step.lean",
-      "sha256": "0d7ffb534ae28202ad3d55eff300cbd79341043101535cb66779d3a3f01be370"
+      "sha256": "2c8286cb9015a5fa63a070c3cd53291e9c14f68019f008ef487c1433c7ebfd4d"
     },
     {
       "path": "DecompilerBase/Formal/Checkpoints.lean",
@@ -83,7 +83,7 @@
     },
     {
       "path": "DecompilerBase/Formal/Structured.lean",
-      "sha256": "f8b360d170d29b4b50286ab198e65bc59b2aac18013c3969c56a5565cf5ed841"
+      "sha256": "476607585243b066c8fe7b34c9b75dd1e0833bdb2dffbc5e9403f43e4169ad88"
     },
     {
       "path": "DecompilerBase/Formal/Bridge.lean",
@@ -95,11 +95,11 @@
     },
     {
       "path": "DecompilerBase/Formal/Witness.lean",
-      "sha256": "bb2289cb3516d4806d3dc7fd9b45da668cd72f0446ed7d63703695e5bf629370"
+      "sha256": "c2fb6b26612c2205dfaff4c99159dc9e3911361d963bd3b3642a466a56bcdcba"
     },
     {
       "path": "DecompilerBase/Formal/StorageWitness.lean",
-      "sha256": "ecea1715c1f2f77d148f814b2c961de2a7b9eb97bfe8c84cfab5fdc22589c89c"
+      "sha256": "dfee6b40f0d10a116b63b0aa4e811796de25cfd84dba1aa7dacd898bea27894f"
     },
     {
       "path": "StructuredAudit.lean",
@@ -236,6 +236,6 @@
   "legacy_extraction_record": "migration/legacy-extraction.json",
   "formal_language": "https://github.com/evm-abstract-lab/lean-evm-lang",
   "formal_fragment": "Osaka message entry; closed bytes, ordered local resource checkpoints and exact finite exits.",
-  "structured_language_revision": "a2d5b7b6a9ae8a824dc66bc31f1dab4834099c1c",
+  "structured_language_revision": "d18e476a926c457847005134fb92c61876448164",
   "structured_contract": "evm-lang Osaka message, ordered interaction events, progress and maximal executions. Proof-carrying delivery is independent of generation."
 }

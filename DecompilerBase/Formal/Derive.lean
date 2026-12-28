@@ -123,11 +123,11 @@ def derive (src : ByteArray) (k : Local) : Nat → Except Failure (Checked src k
               have step := (site.step inv gas normal).trans (effect_correct k src inv gas _ _ _ found)
               have quiet := site.quiet inv gas
               by_cases pays : cost ≤ gas
-              · simp only [Effect.apply,if_pos pays,form] at step
-                simp only [Schedule.ordinary,if_pos pays]
+              · simp only [Effect.apply,ite_eq_left pays,form] at step
+                simp only [Schedule.ordinary,ite_eq_left pays]
                 exact ExactRun.cons rfl quiet step (worldFrame ..) rfl (tail.sound inv _ normal)
-              · simp only [Effect.apply,if_neg pays] at step
-                simpa only [Schedule.ordinary,if_neg pays] using exhausted k src inv gas quiet step⟩
+              · simp only [Effect.apply,ite_eq_right pays] at step
+                simpa only [Schedule.ordinary,ite_eq_right pays] using exhausted k src inv gas quiet step⟩
         else throw ⟨pc,"nonlinear instruction boundary"⟩
       | .exit next out =>
         if last : pc+site.width = src.size then
@@ -137,10 +137,10 @@ def derive (src : ByteArray) (k : Local) : Nat → Except Failure (Checked src k
               have step := (site.step inv gas normal).trans (effect_correct k src inv gas _ _ _ found)
               have quiet := site.quiet inv gas
               by_cases pays : cost ≤ gas
-              · simp only [Effect.apply,if_pos pays,form] at step
-                simpa only [Schedule.ordinary,if_pos pays] using endFrame k next src inv gas _ out quiet step
-              · simp only [Effect.apply,if_neg pays] at step
-                simpa only [Schedule.ordinary,if_neg pays] using exhausted k src inv gas quiet step⟩
+              · simp only [Effect.apply,ite_eq_left pays,form] at step
+                simpa only [Schedule.ordinary,ite_eq_left pays] using endFrame k next src inv gas _ out quiet step
+              · simp only [Effect.apply,ite_eq_right pays] at step
+                simpa only [Schedule.ordinary,ite_eq_right pays] using exhausted k src inv gas quiet step⟩
         else throw ⟨pc,"unmapped bytes after terminal instruction"⟩
 
 private theorem prePad (s t : State)
@@ -179,7 +179,7 @@ private theorem atPrecompile (src : ByteArray) (inv : Invocation) (p : Schedule)
   change ExactRun s _
   unfold Schedule.trace
   have entryActive : Precompile.isPrecompileWithConfig (entryOf inv).config .Osaka (entryOf inv).codeAddress = true := active
-  rw [dif_pos entryActive]
+  rw [dite_eq_left entryActive]
   dsimp only [entryOf]
   cases result : Precompile.runWithConfig inv.environment.precompileConfig .Osaka inv.environment.codeAddr inv.environment.calldata inv.gas active <;> rw [result] at transition <;>
     exact ExactRun.cons rfl quiet transition ⟨rfl,rfl,rfl,rfl⟩ rfl (.done rfl)
@@ -192,7 +192,7 @@ theorem Checked.correct {src} (h : Checked src {}) :
     have inactive : ¬ Precompile.isPrecompileWithConfig inv.environment.precompileConfig .Osaka inv.environment.codeAddr = true := by simp [mode]
     unfold Schedule.trace
     have entryInactive : ¬ Precompile.isPrecompileWithConfig (entryOf inv).config .Osaka (entryOf inv).codeAddress = true := inactive
-    rw [dif_neg entryInactive]
+    rw [dite_eq_right entryInactive]
     exact h.sound inv inv.gas mode
   | true => exact atPrecompile src inv h.schedule mode
 

@@ -10,7 +10,7 @@ warningAsError = true
 [[require]]
 name = "lean_evm_ir"
 git = "https://github.com/evm-abstract-lab/lean-evm-ir"
-rev = "4a7d17c10486915f75962387745d190f0db76bca"
+rev = "b01661c96ce6e6e40f2b9e16305f0d4a98c8ac69"
 
 [[lean_lib]]
 name = "DecompilerBase"
@@ -22,7 +22,7 @@ root = "VerificationAudit"
 [[require]]
 name = "lean_evm_lang"
 git = "https://github.com/evm-abstract-lab/lean-evm-lang"
-rev = "a2d5b7b6a9ae8a824dc66bc31f1dab4834099c1c"
+rev = "d18e476a926c457847005134fb92c61876448164"
 
 [[lean_lib]]
 name = "StructuredAudit"
