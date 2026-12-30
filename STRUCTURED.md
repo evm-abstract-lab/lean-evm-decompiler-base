@@ -1,6 +1,13 @@
 # Structured message contract
 
 This is the base side of [the structured language](https://github.com/evm-abstract-lab/lean-evm-lang).
+
+The pinned codec uses `if` and optional `else` in canonical files.
+Only a unit-valued false arm is implicit. A file using the retired
+inverse guard must be regenerated or checked with the original revision.
+The syntax change preserves the branch constructor, its evaluation order
+and the observations required by this base.
+
 The language and HIR have independent interpreters. This package fixes the
 relation to the pinned Osaka semantics. No particular recovery algorithm
 or decompiler checkout is required.
