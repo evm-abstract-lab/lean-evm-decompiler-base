@@ -5,8 +5,8 @@ The independently versioned correctness contract for
 The intermediate representation is maintained in
 [`lean-evm-ir`](https://github.com/evm-abstract-lab/lean-evm-ir). The reference EVM
 model is pinned to the organization fork
-[`evm-semantics`](https://github.com/evm-abstract-lab/evm-semantics), retaining
-upstream commit `2f8714d6ba960a3de67720019b54513f5bc1a2e3` from
+[`evm-semantics`](https://github.com/evm-abstract-lab/evm-semantics). Its Lean
+4.37.1 port is based on commit `2f8714d6ba960a3de67720019b54513f5bc1a2e3` from
 [`powdr-labs/evm-semantics`](https://github.com/powdr-labs/evm-semantics).
 
 This package defines what a correct decompiler must establish. It does not
@@ -115,10 +115,10 @@ not a substitute for the Lean migration proof or independent acceptance.
 
 ## Pins and independent verification
 
-The toolchain remains `leanprover/lean4:v4.33.0`; the external EVM commit remains
-`2f8714d6ba960a3de67720019b54513f5bc1a2e3`; batteries remains
-`4488d40d070b9700d4d5a6aa342f0d40c31b2a2d`. The approved exact HIR revision and the
-complete dependency closure are recorded in the committed Lake manifest.
+The toolchain is `leanprover/lean4:v4.37.1`. The [Lake manifest](lake-manifest.json)
+records the exact EVM, HIR, message language and Batteries revisions. Review this
+port as a base upgrade. The six acceptance statements, full-state observations
+and allowed axioms (`propext`, `Classical.choice`, `Quot.sound`) remain unchanged.
 
 Run the verifier from an independently selected base commit. It reconstructs
 fresh sources, checks all dependency pins and semantic module ownership, builds

@@ -73,7 +73,7 @@ private theorem stopStep (i : Invocation) (inactive : precompileActive (raw i) =
     change precompileActive (raw i) = true at bad
     simp [inactive] at bad
   · change finish s (if 0 ≤ s.gasAvailable then .ok (success s) else .error .OutOfGas) = _
-    rw [if_pos (Nat.zero_le _)]
+    rw [ite_eq_left (Nat.zero_le _)]
     rfl
 
 set_option maxHeartbeats 1000000 in
@@ -102,11 +102,11 @@ private theorem readCost (s : State) (stk : s.stack = [0]) :
   dsimp only
   split
   · by_cases enough : Gas.sloadTotal s 0 ≤ s.gasAvailable
-    · simp only [op,stepF.stackMemFlow,stk,dif_pos enough,if_pos enough]
+    · simp only [op,stepF.stackMemFlow,stk,dite_eq_left enough,ite_eq_left enough]
       rfl
-    · simp only [op,stepF.stackMemFlow,stk,dif_neg enough,if_neg enough,fault]
+    · simp only [op,stepF.stackMemFlow,stk,dite_eq_right enough,ite_eq_right enough,fault]
   · rename_i low
-    rw [if_neg (fun enough => low (Nat.le_trans base enough))]
+    rw [ite_eq_right (fun enough => low (Nat.le_trans base enough))]
     rfl
 
 private def wait (i : Invocation) : Machine :=
@@ -127,7 +127,7 @@ private theorem start {i : Invocation} (inactive : precompileActive (raw i) = fa
   apply silent (b := ⟨high i,.eval doc.body,[],[]⟩)
   · change transition doc ⟨high i,.start doc.body,[],[]⟩ = _
     change precompileActive (high i) = false at inactive
-    simp only [transition,inactive,Bool.false_eq_true,if_false]
+    simp only [transition,inactive,Bool.false_eq_true,ite_false]
     rfl
   exact silent rfl tail
 
@@ -149,7 +149,7 @@ private theorem toRead {i : Invocation} (enough : 2 ≤ i.gas)
   let ks := [Kont.next stop]
   let t := Target.prim "evm.sload" []
   let v := EvmLang.Scalar.uint 0
-  apply silent (b := ⟨s,.eval (.meter [] read),[],ks⟩) ((feeStep i).trans (if_pos enough))
+  apply silent (b := ⟨s,.eval (.meter [] read),[],ks⟩) ((feeStep i).trans (ite_eq_left enough))
   apply silent (b := ⟨s,.eval read,[],ks⟩) rfl
   apply silent (b := ⟨s,.args t [] [.literal v],[],ks⟩) rfl
   apply silent (b := ⟨s,.eval (.literal v),[],.collect t [] []::ks⟩) rfl
@@ -165,7 +165,7 @@ private theorem push {i : Invocation} (inactive : precompileActive (raw i) = fal
       else some (fault (raw i),observeExit (fault (raw i))) := by
   change some (Osaka.next (raw i),observe (raw i) (Osaka.next (raw i))) = _
   rw [pushStep i inactive]
-  simp only [observe,show (raw i).isRunning = true from rfl,if_true,inactive,Bool.false_eq_true,if_false]
+  simp only [observe,show (raw i).isRunning = true from rfl,ite_true,inactive,Bool.false_eq_true,ite_false]
   split <;> rfl
 
 private theorem access {i : Invocation} (inactive : precompileActive (raw i) = false) :
@@ -178,7 +178,7 @@ private theorem access {i : Invocation} (inactive : precompileActive (raw i) = f
   change some (Osaka.next s,observe s (Osaka.next s)) = _
   rw [readStep i inactive,readCost _ (show (afterPush i).stack = [0] from rfl)]
   have gas : (afterPush i).gasAvailable = i.gas - 2 := rfl
-  simp only [gas,observe,show s.isRunning = true from rfl,if_true,no,Bool.false_eq_true,if_false]
+  simp only [gas,observe,show s.isRunning = true from rfl,ite_true,no,Bool.false_eq_true,ite_false]
   split <;> rfl
 
 private theorem stopped {i : Invocation} (inactive : precompileActive (raw i) = false) :
@@ -188,7 +188,7 @@ private theorem stopped {i : Invocation} (inactive : precompileActive (raw i) = 
   have no : precompileActive s = false := inactive
   change some (Osaka.next s,observe s (Osaka.next s)) = _
   rw [stopStep i inactive]
-  simp only [observe,show s.isRunning = true from rfl,if_true,no,Bool.false_eq_true,if_false]
+  simp only [observe,show s.isRunning = true from rfl,ite_true,no,Bool.false_eq_true,ite_false]
   rfl
 
 private def readOK (i : Invocation) : Machine :=
@@ -205,7 +205,7 @@ private theorem highAccess (i : Invocation) :
       then some (readOK i,readEvents i (loaded (afterPush i)))
       else some (readFailed i,readEvents i (fault (afterPush i))) := by
   have run : (wait i).done = false := rfl
-  rw [Document.step, if_neg (by simp [run])]
+  rw [Document.step, ite_eq_right (by simp [run])]
   unfold transition
   dsimp only [wait,List.reverse_cons,List.reverse_nil,List.nil_append]
   change afterNative (wait i) "evm.sload"
@@ -243,7 +243,7 @@ private theorem precompiled (i : Invocation) (active : precompileActive (raw i) 
       (EVM.stepF (raw i),observe (raw i) (EVM.stepF (raw i))) := by
     apply Option.some.inj
     have dispatch := dispatchPrecompile_eq (raw i) rfl active
-    rw [dispatchPrecompile, dif_pos active] at dispatch
+    rw [dispatchPrecompile, dite_eq_left active] at dispatch
     exact dispatch
   have same : observeExit (post (raw i)) = observeExit (post (high i)) ∧
       (post (raw i)).isDone = true ∧ (post (high i)).isDone = true := by
@@ -254,25 +254,25 @@ private theorem precompiled (i : Invocation) (active : precompileActive (raw i) 
   · rw [← same.1]
     exact congrArg some eq.symm
   · change transition doc ⟨high i,.start doc.body,[],[]⟩ = _
-    simp only [transition,yes,if_true]
-    rw [dispatchPrecompile,dif_pos yes]
+    simp only [transition,yes,ite_true]
+    rw [dispatchPrecompile,dite_eq_left yes]
     rfl
 
 private theorem earlyFailure {i : Invocation} (inactive : precompileActive (raw i) = false)
     (low : ¬2 ≤ i.gas) : Matched i := by
   refine ⟨observeExit (fault (raw i)),fault (raw i),
     ⟨fault (high i),.eval (.meter [] read),[],[.next stop]⟩,
-    ⟨0,Steps.one ((push inactive).trans (if_neg low))⟩,start inactive ?_,rfl,rfl⟩
-  exact ⟨0,Steps.one ((feeStep i).trans (if_neg low))⟩
+    ⟨0,Steps.one ((push inactive).trans (ite_eq_right low))⟩,start inactive ?_,rfl,rfl⟩
+  exact ⟨0,Steps.one ((feeStep i).trans (ite_eq_right low))⟩
 
 private theorem accessFailure {i : Invocation} (inactive : precompileActive (raw i) = false)
     (enough : 2 ≤ i.gas) (low : ¬ Gas.sloadTotal (afterPush i) 0 ≤ i.gas - 2) :
     Matched i := by
   refine ⟨readEvents i (fault (afterPush i)),fault (afterPush i),readFailed i,
-    ⟨1,Steps.cons (a := []) ((push inactive).trans (if_pos enough)) ?_⟩,
+    ⟨1,Steps.cons (a := []) ((push inactive).trans (ite_eq_left enough)) ?_⟩,
     start inactive (toRead enough ?_),rfl,rfl⟩
-  · exact Steps.one ((access inactive).trans (if_neg low))
-  · exact ⟨0,Steps.one ((highAccess i).trans (if_neg low))⟩
+  · exact Steps.one ((access inactive).trans (ite_eq_right low))
+  · exact ⟨0,Steps.one ((highAccess i).trans (ite_eq_right low))⟩
 
 private theorem paidRead {i : Invocation} (inactive : precompileActive (raw i) = false)
     (enough : 2 ≤ i.gas) (paid : Gas.sloadTotal (afterPush i) 0 ≤ i.gas - 2) :
@@ -280,8 +280,8 @@ private theorem paidRead {i : Invocation} (inactive : precompileActive (raw i) =
   let s := (readOK i).evm
   let t := success (loaded (afterPush i))
   refine ⟨readEvents i (loaded (afterPush i)) ++ observeExit t,t,
-    ⟨success s,.values [],[],[]⟩,⟨2,Steps.cons (a := []) ((push inactive).trans (if_pos enough))
-      (Steps.cons ((access inactive).trans (if_pos paid)) (Steps.one (stopped inactive)))⟩,
+    ⟨success s,.values [],[],[]⟩,⟨2,Steps.cons (a := []) ((push inactive).trans (ite_eq_left enough))
+      (Steps.cons ((access inactive).trans (ite_eq_left paid)) (Steps.one (stopped inactive)))⟩,
     start inactive (toRead enough ?_),rfl,rfl⟩
   have endHigh : Segment (language doc) (readOK i) (observeExit t)
       ⟨success s,.values [],[],[]⟩ := by
@@ -289,7 +289,7 @@ private theorem paidRead {i : Invocation} (inactive : precompileActive (raw i) =
     apply silent (b := ⟨s,.args (.prim "stop" []) [] [],[],[]⟩) rfl
     exact ⟨0,Steps.one rfl⟩
   obtain ⟨n,h⟩ := endHigh
-  exact ⟨n+1,Steps.cons ((highAccess i).trans (if_pos paid)) h⟩
+  exact ⟨n+1,Steps.cons ((highAccess i).trans (ite_eq_left paid)) h⟩
 
 /-- Includes the failed access attempt when PUSH0 succeeds but SLOAD
     cannot pay, as well as the initially warm and cold success cases. -/

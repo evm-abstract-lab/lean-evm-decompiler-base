@@ -124,7 +124,7 @@ theorem deliver_sound (hir : CertifiedDecompiler) (generate : Producer) (src : B
 
 /-- A specialization never discharges the general contract. The explicit
     witness prevents a vacuous assertion over an empty input class. -/
-def Specialized (src : ByteArray) (text : String) (requires : Invocation → Prop) : Prop :=
+def Specialized (src : ByteArray) (text : String) («requires» : Invocation → Prop) : Prop :=
   (∃ inv, requires inv) ∧ ∃ d, parseWhole text = some d ∧
     ∀ inv : Invocation, requires inv →
       Equivalent reference (inv.start src) (language d) (d.start (input inv))

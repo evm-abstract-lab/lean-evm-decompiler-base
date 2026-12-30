@@ -2,7 +2,7 @@
 
 ## 固定的目标
 
-本仓库固定 EVM 与高级 IR 的对应要求。高级 IR 的语法和参考语义来自精确版本的 `lean_evm_ir`；EVM 模型来自组织内的 `evm-semantics` fork，仍使用原先的上游提交。
+本仓库固定 EVM 与高级 IR 的对应要求。高级 IR 的语法和参考语义来自精确版本的 `lean_evm_ir`。EVM 模型来自组织内的 `evm-semantics` fork。升级到 Lean 4.37.1 时，审查者需一并确认 [Lake 清单](lake-manifest.json) 中的模型、IR、高级语言和 Batteries 提交。
 
 ```lean
 def DecompilerBase.Correct (compile : ByteArray → Decompiler.HIR.Program) : Prop :=

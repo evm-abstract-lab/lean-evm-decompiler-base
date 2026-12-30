@@ -22,7 +22,7 @@ def fixtures():
     hir = {"name": HIR_PACKAGE, "url": HIR_URL, "rev": HIR_REVISION, "type": "git"}
     lang = {**hir, "name": "lean_evm_lang", "url": "https://github.com/evm-abstract-lab/lean-evm-lang"}
     base = {
-        "lean-toolchain": b"leanprover/lean4:v4.33.0\n",
+        "lean-toolchain": b"leanprover/lean4:v4.37.1\n",
         "lake-manifest.json": json.dumps({"packages": [dependency, hir, lang]}).encode(),
         "DecompilerBase/Semantics.lean": BASE_SOURCE,
         "provenance.json": json.dumps({"schema_version": 2, "files": [{

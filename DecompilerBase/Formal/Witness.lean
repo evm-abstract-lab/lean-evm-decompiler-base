@@ -44,14 +44,14 @@ private theorem projected {s t : State} (live : s.isDone = false) (top : s.callS
   have term : observeExit t = markEvents (snapshot s) (mark t) := by
     cases h : t.halt <;> simp [observeExit,State.isDone,State.isHalted,State.isRunning,
       markEvents,mark,h,same.callers,top,world]
-  simp only [observe, run, if_true, term]
+  simp only [observe, run, ite_true, term]
   cases active : precompileActive s with
   | true => rfl
   | false =>
     change (precompileActive s || s.decodedOp.any localOp) = true at silent
     have h : localOp (s.decodedOp.getD (.System .INVALID)) = true := by
       cases eq : s.decodedOp <;> simp_all
-    rw [if_neg (by decide)]
+    rw [ite_eq_right (by decide)]
     exact congrArg (· ++ markEvents (snapshot s) (mark t)) (quiet (t := t) h)
 
 private theorem exact {s : State} {xs : List DecompilerBase.Formal.Mark} (h : ExactRun s xs)
@@ -66,7 +66,7 @@ private theorem exact {s : State} {xs : List DecompilerBase.Formal.Mark} (h : Ex
       rw [snapshot,snapshot,same.accounts,same.accrued]
     rw [world] at steps
     refine ⟨t,Steps.cons (y := Osaka.next s) ?_ steps,done⟩
-    simp only [reference, live, Bool.false_eq_true, if_false, projected live top same silent]
+    simp only [reference, live, Bool.false_eq_true, ite_false, projected live top same silent]
 
 private def fees : DecompilerBase.Formal.Schedule → List Fee
   | .charge c next => .fixed c :: fees next
@@ -161,12 +161,12 @@ private theorem pays (d : Document) (s : State) (live : s.halt = .Running)
       some (atExpr {s with gasAvailable := s.gasAvailable-cost} (.meter fs e),[]) := by
   have run : (atExpr s (.meter (.fixed cost :: fs) e)).done = false := by
     simp [Machine.done,atExpr, State.isDone, State.isHalted,State.isRunning,live]
-  rw [Document.step, if_neg (by simp [run])]
+  rw [Document.step, ite_eq_right (by simp [run])]
   change some (atExpr (pay s cost s.activeWords.toNat) (.meter fs e),
     observeExit (pay s cost s.activeWords.toNat)) = _
   have words : UInt256.ofNat s.activeWords.toNat = s.activeWords := by
     exact congrArg UInt256.mk (Fin.ext (Nat.mod_eq_of_lt s.activeWords.val.isLt))
-  simp only [pay, if_pos ok, words, observeExit, State.isDone, State.isHalted, State.isRunning,live]
+  simp only [pay, ite_eq_left ok, words, observeExit, State.isDone, State.isHalted, State.isRunning,live]
   rfl
 
 private theorem fails (d : Document) (s : State) (live : s.halt = .Running)
@@ -179,10 +179,10 @@ private theorem fails (d : Document) (s : State) (live : s.halt = .Running)
   · have run : (atExpr s (.meter (.fixed cost :: fs) e)).done = false := by
       simp [Machine.done,atExpr, State.isDone, State.isHalted,State.isRunning,live]
     change d.step _ = _
-    rw [Document.step, if_neg (by simp [run])]
+    rw [Document.step, ite_eq_right (by simp [run])]
     change some (atExpr (pay s cost s.activeWords.toNat) (.meter fs e),
       observeExit (pay s cost s.activeWords.toNat)) = _
-    simp only [pay, if_neg no, observeExit, State.isDone, State.isHalted, State.isRunning,top]
+    simp only [pay, ite_eq_right no, observeExit, State.isDone, State.isHalted, State.isRunning,top]
     simp [t,top,empty, traceEvents, markEvents, DecompilerBase.Formal.outOfGas, snapshot]
   · simp [atExpr,Machine.done,t,State.isDone,State.isHalted,State.isRunning,top]
 
@@ -207,25 +207,25 @@ private theorem ordinary (d : Document) (p : DecompilerBase.Formal.Schedule) (s 
     by_cases ok : cost ≤ s.gasAvailable
     · let t := {s with gasAvailable := s.gasAvailable-cost}
       obtain ⟨z,segment,done⟩ := ih t computes live top empty
-      simp only [DecompilerBase.Formal.Schedule.ordinary, if_pos ok]
+      simp only [DecompilerBase.Formal.Schedule.ordinary, ite_eq_left ok]
       exact ⟨z,silent (pays d s live cost (fees next) body ok) segment,done⟩
-    · simp only [DecompilerBase.Formal.Schedule.ordinary, if_neg ok]
+    · simp only [DecompilerBase.Formal.Schedule.ordinary, ite_eq_right ok]
       exact fails d s live top empty cost _ _ ok
   | finish cost out =>
     by_cases ok : cost ≤ s.gasAvailable
     · let t := {s with gasAvailable := s.gasAvailable-cost}
       obtain ⟨z,segment,done⟩ := computes d t live top
-      simp only [DecompilerBase.Formal.Schedule.ordinary, if_pos ok]
+      simp only [DecompilerBase.Formal.Schedule.ordinary, ite_eq_left ok]
       refine ⟨z,silent (pays d s live cost [] body ok) ?_,done⟩
       have drop : d.step (atExpr t (.meter [] body)) =
           some (atExpr t body, []) := by
         have run : (atExpr t (.meter [] body)).done = false := by
           simp [Machine.done,atExpr, State.isDone, State.isHalted,State.isRunning,t,live]
-        rw [Document.step, if_neg (by simp [run])]
+        rw [Document.step, ite_eq_right (by simp [run])]
         rfl
       simp only [traceEvents, List.flatMap_cons,List.flatMap_nil,List.append_nil]
       exact silent drop segment
-    · simp only [DecompilerBase.Formal.Schedule.ordinary, if_neg ok]
+    · simp only [DecompilerBase.Formal.Schedule.ordinary, ite_eq_right ok]
       exact fails d s live top empty cost _ _ ok
 
 private theorem high (inv : Invocation) (p : DecompilerBase.Formal.Schedule) (body : Expr)
@@ -241,16 +241,16 @@ private theorem high (inv : Invocation) (p : DecompilerBase.Formal.Schedule) (bo
   | false =>
     have no : ¬Precompile.isPrecompileWithConfig (entryOf inv).config .Osaka
         (entryOf inv).codeAddress = true := Bool.eq_false_iff.mp active
-    rw [dif_neg no]
+    rw [dite_eq_right no]
     obtain ⟨z,seg,done⟩ := ordinary d p s body computes rfl rfl rfl
     refine ⟨z,silent ?_ seg,done⟩
     change transition d ⟨s,.start d.body,[],[]⟩ = _
-    simp only [transition,active,Bool.false_eq_true,if_false]
+    simp only [transition,active,Bool.false_eq_true,ite_false]
     rfl
   | true =>
     have yes : Precompile.isPrecompileWithConfig (entryOf inv).config .Osaka
         (entryOf inv).codeAddress = true := active
-    rw [dif_pos yes]
+    rw [dite_eq_left yes]
     let nativeOutcome := Precompile.runWithConfig (entryOf inv).config .Osaka
       (entryOf inv).codeAddress (entryOf inv).calldata (entryOf inv).gas yes
     let t : State := match nativeOutcome with
@@ -261,8 +261,8 @@ private theorem high (inv : Invocation) (p : DecompilerBase.Formal.Schedule) (bo
     have st : d.step ⟨s,.start d.body,[],[]⟩ =
         some (⟨t,.values [],[],[]⟩, observeExit t) := by
       change transition d ⟨s,.start d.body,[],[]⟩ = _
-      simp only [transition, active, if_true]
-      rw [dispatchPrecompile,dif_pos active]
+      simp only [transition, active, ite_true]
+      rw [dispatchPrecompile,dite_eq_left active]
       rfl
     refine ⟨⟨t,.values [],[],[]⟩,⟨0,Steps.one ?_⟩,?_⟩
     · simp only [language,st]
@@ -477,7 +477,7 @@ theorem publishesHash :
     publish hashSource hashEvidence = .ok (render hashDocument) := by
   change (if check hashSource (render hashDocument) hashEvidence then
     _ else _) = _
-  rw [if_pos acceptsHash]
+  rw [ite_eq_left acceptsHash]
   rfl
 
 private def alteredInput : Document :=

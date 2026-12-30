@@ -80,9 +80,10 @@ The language repository has its own extraction and behavior checks.
 
 ## Version and review policy
 
-The organization fork of `powdr-labs/evm-semantics` is used at the same exact
-`2f8714d6ba960a3de67720019b54513f5bc1a2e3` commit. Forking does not upgrade or
-modify the reference model. Lean 4.33.0 and the batteries pin are unchanged.
+The original repository split used the organization fork of
+`powdr-labs/evm-semantics` at `2f8714d6ba960a3de67720019b54513f5bc1a2e3`
+with Lean 4.33.0. The later Lean 4.37.1 port requires independent review of
+the toolchain and the full dependency set in [lake-manifest.json](lake-manifest.json).
 
 Review the HIR change first, then the base dependency/contract migration, then
 the implementation integration. Exact commit pins make the proposed combination

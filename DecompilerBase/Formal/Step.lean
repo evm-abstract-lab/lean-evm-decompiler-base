@@ -117,7 +117,7 @@ private theorem decoded_step (s : State) (o : Op) (imm : Imm) (running : s.halt 
   simp only [Id.run,running]
   split
   · simp_all
-  · simp only [rd,if_neg (Nat.not_lt.mpr cap)]
+  · simp only [rd,ite_eq_right (Nat.not_lt.mpr cap)]
     cases o <;> rfl
 
 theorem Site.step {src k} (r : Site src k) (inv : Invocation) (gas : Nat) (reg : ordinary inv) :
@@ -131,7 +131,7 @@ theorem Site.step {src k} (r : Site src k) (inv : Invocation) (gas : Nat) (reg :
   unfold Osaka.padFinalPush
   have byte : s.executionEnv.code[s.pc.toNat]? = some r.byte := r.physical
   have full : pushWidth r.byte - (s.executionEnv.code.size-(s.pc.toNat+1)) = 0 := Nat.sub_eq_zero_of_le r.complete
-  simp only [byte,full,beq_self_eq_true,Bool.true_or,if_true]
+  simp only [byte,full,beq_self_eq_true,Bool.true_or,ite_true]
   exact dispatch
 
 theorem Site.quiet {src k} (r : Site src k) (inv : Invocation) (gas : Nat) :

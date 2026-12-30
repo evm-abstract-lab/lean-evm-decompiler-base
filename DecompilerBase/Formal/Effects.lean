@@ -13,12 +13,12 @@ private theorem charge_frame (k : Local) (src : ByteArray) (inv : Invocation)
   by_cases fits : base+expansion k p n ≤ gas
   · have h : ((k.frame src inv gas).consumeGas base paid).canExpandMemory p n := by
       change expansion k p n ≤ gas-base; omega
-    rw [dif_pos h,if_pos fits]
+    rw [dite_eq_left h,ite_eq_left fits]
     simp only [State.consumeMemExp,State.consumeGas,Local.frame,Local.expand,expansion,
       MachineState.memExpansionDelta,Nat.sub_sub]
   · have h : ¬ ((k.frame src inv gas).consumeGas base paid).canExpandMemory p n := by
       change ¬ expansion k p n ≤ gas-base; omega
-    rw [dif_neg h,if_neg fits]
+    rw [dite_eq_right h,ite_eq_right fits]
 
 private theorem charge_copy_frame (k : Local) (src : ByteArray) (inv : Invocation)
     (gas base dst p n : Nat) (paid : base ≤ gas) :
@@ -30,12 +30,12 @@ private theorem charge_copy_frame (k : Local) (src : ByteArray) (inv : Invocatio
   by_cases fits : base+copyExpansion k dst p n ≤ gas
   · have h : ((k.frame src inv gas).consumeGas base paid).canExpandMemory2 dst n p n := by
       change copyExpansion k dst p n ≤ gas-base; omega
-    rw [dif_pos h,if_pos fits]
+    rw [dite_eq_left h,ite_eq_left fits]
     simp only [State.consumeMemExp2,State.consumeGas,Local.frame,Local.expandCopy,copyExpansion,
       MachineState.memExpansionDelta2,Nat.sub_sub]
   · have h : ¬ ((k.frame src inv gas).consumeGas base paid).canExpandMemory2 dst n p n := by
       change ¬ copyExpansion k dst p n ≤ gas-base; omega
-    rw [dif_neg h,if_neg fits]
+    rw [dite_eq_right h,ite_eq_right fits]
 
 private theorem simple_more (k next : Local) (src : ByteArray) (inv : Invocation) (gas cost : Nat)
     (f : (h : cost ≤ gas) → Except ExecutionException State)
@@ -46,11 +46,11 @@ private theorem simple_more (k next : Local) (src : ByteArray) (inv : Invocation
 
 private theorem checkpoint_paid {before after actual : State} {cost gas : Nat}
     (h : cost ≤ gas) (same : actual = after) :
-    actual = if cost ≤ gas then after else before := by rw [if_pos h,same]
+    actual = if cost ≤ gas then after else before := by rw [ite_eq_left h,same]
 
 private theorem checkpoint_failed {before after actual : State} {cost gas : Nat}
     (h : ¬ cost ≤ gas) (same : actual = before) :
-    actual = if cost ≤ gas then after else before := by rw [if_neg h,same]
+    actual = if cost ≤ gas then after else before := by rw [ite_eq_right h,same]
 
 /-- The reference first pays a base charge, then EXP's exponent-byte cost.
     A single checkpoint is exact because neither check can emit a world event.
@@ -206,7 +206,7 @@ theorem effect_correct (k : Local) (src : ByteArray) (inv : Invocation) (gas : N
     simp only [stepF.stackMemFlow,stepF.system]
     simp only [show (k.frame src inv gas).stack = k.stack from rfl,hs]
     unfold Effect.apply
-    simp only [storeEffect,exitEffect,Bool.false_eq_true,if_false,if_true]
+    simp only [storeEffect,exitEffect,Bool.false_eq_true,ite_false,ite_true]
     split
     · rename_i hb
       rw [charge_frame]
@@ -215,7 +215,7 @@ theorem effect_correct (k : Local) (src : ByteArray) (inv : Invocation) (gas : N
           State.replaceStackAndIncrPC,MachineState.mstore,MachineState.mstore8,Local.expand] <;> omega
     · rename_i hb
       have no (n : Nat) {b : Nat} (h : ¬ b ≤ gas) : ¬ b+n ≤ gas := by omega
-      simp only [if_neg (no _ hb)]
+      simp only [ite_eq_right (no _ hb)]
       rfl
 
 end DecompilerBase.Formal
