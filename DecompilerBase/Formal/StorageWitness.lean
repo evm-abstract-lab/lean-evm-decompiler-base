@@ -15,9 +15,9 @@ private def stop : Expr := .apply "stop" [] []
 private def read : Expr := .apply "evm.sload" [] [.literal (.uint 0)]
 
 def doc : Document :=
-  ⟨[], .seq (.meter [.fixed 2] read) stop, []⟩
+  ⟨[], .seq (.meter [.fixed 2] read) stop, [], .evm64⟩
 
-def text : String := "evm-lang osaka message\n@gas(2) evm.sload(0);\nstop"
+def text : String := "evm-lang osaka message evm64\n@gas(2) evm.sload(0);\nstop"
 
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 3500000 in
